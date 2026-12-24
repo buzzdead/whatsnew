@@ -1,6 +1,6 @@
 from dataclasses import replace
 
-from fakes import EPISODES, Rig
+from fakes import EPISODES, SHOW, Rig
 from textual.pilot import Pilot
 from textual.widgets import DataTable, Input, OptionList, Switch, TabbedContent
 
@@ -18,9 +18,9 @@ async def test_from_new_show_to_download() -> None:
     async with rig.app.run_test(size=SIZE) as pilot:
         await pilot.pause()
         assert rows(rig, "new") == 2
-        await pilot.press("s")
+        await pilot.press("n")
         assert rows(rig, "new") == 3
-        await pilot.press("s", "enter")
+        await pilot.press("n", "enter")
         await pilot.pause()
         assert rig.search.asked == [("Law and Order Unit X", "tv")]
         await pilot.press("d")
@@ -186,3 +186,22 @@ async def test_notifies_once_when_a_download_finishes_and_for_new_episodes() -> 
         await finish(rig, pilot, 0)
         await poll(rig, pilot)
         assert rig.notifier.sent == ["New episode of A", "Download finished"]
+
+
+async def test_s_sorts_both_lists() -> None:
+    rig = Rig(tmdb_key="x")
+
+    def first(table: str, column: int) -> str:
+        return str(rig.app.query_one(f"#{table}-table", DataTable).get_row_at(0)[column])
+
+    async with rig.app.run_test(size=SIZE) as pilot:
+        await pilot.pause()
+        assert first("new", 2) == SHOW.name
+        await pilot.press("c")
+        await pilot.pause()
+        seen = []
+        for _ in range(5):
+            seen.append(first("movies", 1))
+            await pilot.press("s")
+        old = "Old: Part [One]"
+        assert seen == ["Newest", "Newest", old, "Newest", "Newest"]  # date, popular, rating, name, date

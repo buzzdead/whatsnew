@@ -46,7 +46,7 @@ terms do not allow sharing one. Everything else in the app works without it.
 1. Make a free account at [themoviedb.org](https://www.themoviedb.org/signup).
 2. Ask for a key for personal use at [themoviedb.org/settings/api](https://www.themoviedb.org/settings/api).
 3. Paste the API key or the read access token in Settings (`5`) and save with `ctrl+s`.
-4. Press `m` on the first page. `u` shows what comes out in the next two months.
+4. Press `c` on the first page. `u` shows what comes out in the next two months.
 
 The key stays in `~/.config/whatsnew/settings.json`, which only you can read. The list holds movies that are out
 digitally or on disc in the first country of your settings.
@@ -76,7 +76,7 @@ If the launcher shows a "missing" symbol instead of the icon, restart your deskt
 | Tab | Keys |
 | --- | --- |
 | Everywhere | `←` `→` or `1`–`5` change page, `/` type a search, `esc` back, `ctrl+p` themes, `q` quit |
-| New | `m` TV or movies, `enter` find torrents, `f` favourite, `s` new seasons too, `a` all types, `l` all languages, `r` refresh |
+| New | `c` TV or movies, `enter` find torrents, `f` favourite, `s` sort, `n` new seasons too, `a` all types, `l` all languages, `r` refresh |
 | Favourites | `enter` find the next episode to get, `n` add any show, `m` mark all as seen, `x` remove, `r` refresh |
 | Search | `/` type, `enter` or `d` download, `s` sort, `c` TV, movies, anime or all |
 | Downloads | `enter` play, `o` open the folder, `p` pause/resume, `x` remove from the list (files stay) |

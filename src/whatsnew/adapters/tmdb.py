@@ -123,4 +123,5 @@ def to_core(m: MovieDto, genres: dict[int, str], languages: dict[str, str]) -> M
         summary=m.overview,
         url=f"https://www.themoviedb.org/movie/{m.id}",
         image=f"{POSTERS}{m.poster_path}" if m.poster_path else "",
+        popularity=m.popularity,
     )

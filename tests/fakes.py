@@ -156,7 +156,7 @@ class MemoryStore[T]:
 class Rig:
     """The whole app on fakes."""
 
-    def __init__(self, *, favourites: list[Favourite] | None = None, delay: float = 0) -> None:
+    def __init__(self, *, favourites: list[Favourite] | None = None, delay: float = 0, tmdb_key: str = "") -> None:
         self.schedule = FakeSchedule(delay)
         self.movies = FakeMovies()
         self.search = FakeSearch()
@@ -164,7 +164,7 @@ class Rig:
         self.notifier = FakeNotifier()
         self.opener = FakeOpener()
         self.background = FakeBackground()
-        self.settings = MemoryStore(Settings())
+        self.settings = MemoryStore(Settings(tmdb_key=tmdb_key))
         self.favourites = MemoryStore(favourites or [])
         self.app = WhatsnewApp(
             schedule=self.schedule,

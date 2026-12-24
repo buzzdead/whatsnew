@@ -38,6 +38,7 @@ class ShowDto(Dto):
     image: ImageDto | None = None
     status: str | None = None
     premiered: str | None = None
+    weight: float | None = None
     embedded: "EmbeddedDto | None" = Field(default=None, alias="_embedded")
 
     @property
@@ -96,6 +97,7 @@ class EpisodeDto(Dto):
             summary=plain_text(show.summary or ""),
             url=show.url,
             image=(show.image.medium or "") if show.image else "",
+            popularity=show.weight or 0,
         )
 
 

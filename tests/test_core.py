@@ -4,10 +4,10 @@ from datetime import UTC, datetime
 import pytest
 from fakes import EPISODES, SHOW, SHOWS, TORRENTS, FakeGuide, MemoryStore
 
-from whatsnew.core.catalog import search_query, select_premieres
+from whatsnew.core.catalog import search_query, select_movies, select_premieres
 from whatsnew.core.errors import WhatsnewError
 from whatsnew.core.following import Following, follow_up
-from whatsnew.core.models import Favourite, Show
+from whatsnew.core.models import Favourite, Movie, Show
 from whatsnew.core.ranking import rank
 from whatsnew.core.settings import Settings, parse_fields
 
@@ -92,3 +92,16 @@ def test_the_key_never_shows_in_logs() -> None:
 def test_settings_refuse_nonsense(name: str, value: str) -> None:
     with pytest.raises(WhatsnewError):
         parse_fields({**TYPED, name: value})
+
+
+def test_lists_can_be_sorted_four_ways() -> None:
+    def movie(title: str, day: str, rating: float | None, popularity: float) -> Movie:
+        return Movie(1, title, day, "English", (), rating, "", "", "", popularity)
+
+    movies = [movie("b", "2026-12-01", 8, 1), movie("A", "2026-12-03", None, 9), movie("c", "2026-12-02", 8, 5)]
+
+    def titles(order: str, *, upcoming: bool = False) -> str:
+        return "".join(m.title for m in select_movies(movies, language=None, upcoming=upcoming, order=order))
+
+    assert titles("date") == "Acb" and titles("date", upcoming=True) == "bcA"
+    assert titles("popular") == "Acb" and titles("rating") == "cbA" and titles("name") == "Abc"

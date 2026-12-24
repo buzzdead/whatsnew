@@ -21,6 +21,7 @@ class Premiere:
     summary: str
     url: str
     image: str = ""
+    popularity: float = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,6 +35,7 @@ class Movie:
     summary: str
     url: str
     image: str = ""
+    popularity: float = 0
 
 
 @dataclass(frozen=True, slots=True)

@@ -67,7 +67,7 @@ async def test_asks_for_a_key_then_lists_movies() -> None:
     rig = Rig()
     async with rig.app.run_test(size=SIZE) as pilot:
         await pilot.pause()
-        await pilot.press("m")
+        await pilot.press("c")
         await pilot.pause()
         assert "themoviedb.org/settings/api" in status(rig) and rig.movies.asked == []
         for key, expected in (("wrong", "does not accept"), ("good", "2 movies")):
@@ -94,8 +94,8 @@ async def test_switching_between_shows_and_movies_keeps_the_keys_working() -> No
     rig = Rig()
     async with rig.app.run_test(size=SIZE) as pilot:
         await pilot.pause()
-        await pilot.press("m", "right")
+        await pilot.press("c", "right")
         assert rig.app.query_one(TabbedContent).active == "favourites"
-        await pilot.press("left", "m", "enter")
+        await pilot.press("left", "c", "enter")
         await pilot.pause()
         assert rig.search.asked == [("Law and Order Unit X", "tv")]
