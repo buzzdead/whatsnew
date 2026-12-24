@@ -64,8 +64,11 @@ class FakeDownloader:
         self.items: list[Transfer] = []
         self.done: list[tuple[str, str]] = []
         self.applied: list[Settings] = []
+        self.folders: list[str] = []
+        self.contents = ["Show/video.mkv"]
 
-    async def add(self, torrent: Torrent) -> bool:
+    async def add(self, torrent: Torrent, folder: str) -> bool:
+        self.folders.append(folder)
         self.items.append(Transfer(torrent.info_hash, torrent.name, "downloading", False, 0.25, 3e6, 0, 4, 0, 100))
         return True
 
@@ -81,8 +84,33 @@ class FakeDownloader:
     async def remove(self, transfer_id: str) -> None:
         self.done.append(("remove", transfer_id))
 
+    async def files(self, transfer_id: str) -> list[str]:
+        return self.contents
+
+    async def mark_checked(self, transfer_id: str) -> None:
+        self.items = [replace(t, checked=True) if t.id == transfer_id else t for t in self.items]
+
     async def apply(self, settings: Settings) -> None:
         self.applied.append(settings)
+
+
+class FakeOpener:
+    def __init__(self) -> None:
+        self.opened: list[tuple[str, str]] = []
+
+    async def play(self, path: str) -> None:
+        self.opened.append(("play", path))
+
+    async def show_folder(self, path: str) -> None:
+        self.opened.append(("folder", path))
+
+
+class FakeBackground:
+    def __init__(self) -> None:
+        self.switched: list[bool] = []
+
+    async def switch(self, on: bool) -> None:
+        self.switched.append(on)
 
 
 class FakeNotifier:
@@ -112,6 +140,8 @@ class Rig:
         self.search = FakeSearch()
         self.downloader = FakeDownloader()
         self.notifier = FakeNotifier()
+        self.opener = FakeOpener()
+        self.background = FakeBackground()
         self.settings = MemoryStore(Settings())
         self.favourites = MemoryStore(favourites or [])
         self.app = WhatsnewApp(
@@ -121,6 +151,8 @@ class Rig:
             search=self.search,
             downloader=self.downloader,
             notifier=self.notifier,
+            opener=self.opener,
+            background=self.background,
             store=self.settings,
             settings=self.settings.value,
             default_folder="downloads",

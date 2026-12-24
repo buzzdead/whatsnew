@@ -57,7 +57,7 @@ async def test_up_and_down_walk_through_the_settings() -> None:
         await pilot.pause()
         await pilot.press("5")
         visited = []
-        for _ in range(11):
+        for _ in range(13):
             await pilot.press("down")
             visited.append(rig.app.focused.id if rig.app.focused else None)
         assert visited[:4] == ["download_dir", "down_limit", "up_limit", "seed_rule"]

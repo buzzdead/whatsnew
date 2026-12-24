@@ -52,8 +52,12 @@ class SettingsPane(VerticalScroll, can_focus=True, inherit_bindings=False):
         rules = [(SEED_LABELS[rule], rule) for rule in SEED_RULES]
         yield from self._choice("seed_rule", "Stop seeding", rules, s.seed_rule)
         yield from self._text("seed_amount", "Ratio or hours", f"{s.seed_amount:g}", "ratio 1: upload as much as you got")
-        yield from self._switch("seed_after_quit", "Seed after quitting", s.seed_after_quit)
-        yield from self._switch("notifications", "Desktop notifications", s.notifications)
+        yield from self._switch("seed_after_quit", "Seed after quitting", s.seed_after_quit, "")
+        yield from self._switch("tidy_folders", "Folder per show", s.tidy_folders, "such as Slow Horses/Season 01")
+        yield from self._switch("notifications", "Desktop notifications", s.notifications, "")
+        yield from self._switch(
+            "background_check", "Check while closed", s.background_check, "new episodes of favourites, 4 times a day"
+        )
         yield Static("Shows", classes="group")
         qualities = [(q, q) for q in QUALITIES]
         yield from self._choice("quality", "Preferred quality", qualities, s.quality)
@@ -71,8 +75,8 @@ class SettingsPane(VerticalScroll, can_focus=True, inherit_bindings=False):
         yield Horizontal(Label(label), Choice(options, value=value, allow_blank=False, id=name))
 
     @staticmethod
-    def _switch(name: str, label: str, value: bool) -> ComposeResult:
-        yield Horizontal(Label(label), Switch(value, id=name))
+    def _switch(name: str, label: str, value: bool, hint: str) -> ComposeResult:
+        yield Horizontal(Label(label), Switch(value, id=name), Static(hint, classes="hint", markup=False))
 
     def remember_theme(self, theme: str) -> None:
         if theme != self._settings.theme:

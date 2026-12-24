@@ -3,14 +3,20 @@ import asyncio
 import contextlib
 import sys
 
-from whatsnew.app import run
+from whatsnew.app import check, run
 from whatsnew.core.errors import WhatsnewError
 
 
 def main() -> None:
-    argparse.ArgumentParser(prog="whatsnew", description="See new TV shows, follow them and download them.").parse_args()
+    parser = argparse.ArgumentParser(prog="whatsnew", description="See new TV shows, follow them and download them.")
+    parser.add_argument("--check", action="store_true", help="only notify about new episodes, without a window")
+    options = parser.parse_args()
+    still_running = False
     try:
-        still_running = asyncio.run(run())
+        if options.check:
+            asyncio.run(check())
+        else:
+            still_running = asyncio.run(run())
     except WhatsnewError as exc:
         sys.exit(f"whatsnew: {exc}")
     if still_running:

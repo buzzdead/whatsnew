@@ -21,7 +21,9 @@ class Settings:
     days: int = 21
     countries: tuple[str, ...] = ("US", "GB")
     language: str = "English"
+    tidy_folders: bool = True
     notifications: bool = True
+    background_check: bool = False
     theme: str = "tokyo-night"
 
 

@@ -14,7 +14,7 @@ class DesktopNotifier:
         if self._command is None:
             return
         proc = await asyncio.create_subprocess_exec(
-            self._command, "--app-name=whatsnew", "--icon=whatsnew", "--", title, html.escape(body),
+            self._command, "--app-name=whatsnew", "--icon=whatsnew", "--", title, html.escape(body, quote=False),
             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         )  # fmt: skip
         await proc.wait()

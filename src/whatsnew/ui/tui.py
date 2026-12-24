@@ -7,7 +7,18 @@ from textual.widgets import DataTable, Footer, Input, TabbedContent, TabPane
 
 from whatsnew.core.errors import WhatsnewError
 from whatsnew.core.following import Following
-from whatsnew.core.ports import Downloader, Notifier, Posters, Schedule, SettingsStore, TorrentSearch
+from whatsnew.core.oversight import Oversight
+from whatsnew.core.ports import (
+    BackgroundCheck,
+    Downloader,
+    Notifier,
+    Opener,
+    Posters,
+    Schedule,
+    SettingsStore,
+    TorrentSearch,
+)
+from whatsnew.core.release import folder_for
 from whatsnew.core.settings import Settings
 from whatsnew.ui.downloads_pane import DownloadsPane
 from whatsnew.ui.favourites_pane import FavouritesPane
@@ -47,6 +58,8 @@ class WhatsnewApp(App[None]):
         search: TorrentSearch,
         downloader: Downloader,
         notifier: Notifier,
+        opener: Opener,
+        background: BackgroundCheck,
         store: SettingsStore,
         settings: Settings,
         default_folder: str,
@@ -55,13 +68,14 @@ class WhatsnewApp(App[None]):
         self._downloader = downloader
         self._following = following
         self._notifier = notifier
+        self._background = background
         self._settings = settings
         self._new = NewPane(schedule, posters, following, settings)
         self._favourites = FavouritesPane(following)
         self._search = SearchPane(search, settings.quality)
-        self._downloads = DownloadsPane(downloader)
+        self._downloads = DownloadsPane(downloader, opener)
         self._settings_pane = SettingsPane(settings, store, default_folder)
-        self._watch = TransferWatch(downloader, settings)
+        self._watch = TransferWatch(Oversight(downloader, following), settings)
 
     def compose(self) -> ComposeResult:
         with TabbedContent(initial="new"):
@@ -139,6 +153,8 @@ class WhatsnewApp(App[None]):
         self._watch.configure(event.settings)
         try:
             await self._downloader.apply(event.settings)
+            if before.background_check != event.settings.background_check:
+                await self._background.switch(event.settings.background_check)
         except WhatsnewError as exc:
             self.notify(str(exc), severity="error", markup=False)
 
@@ -149,13 +165,14 @@ class WhatsnewApp(App[None]):
     @work(group="add")
     async def _download(self, picked: Download) -> None:
         try:
-            added = await self._downloader.add(picked.torrent)
+            folder = folder_for(picked.torrent.name, picked.wanted) if self._settings.tidy_folders else ""
+            added = await self._downloader.add(picked.torrent, folder)
         except WhatsnewError as exc:
             self.notify(str(exc), severity="error", markup=False)
             return
         self.notify(picked.torrent.name, title="Downloading" if added else "Already in your list", markup=False)
-        if picked.wanted:
-            self._following.mark_seen(picked.wanted.show_id, picked.wanted.key)
+        if picked.wanted and picked.wanted.show_id in self._following:
+            self._following.track(picked.torrent.info_hash, picked.torrent.name, picked.wanted)
             self._favourites.load()
         self._watch.poll()
 
@@ -165,6 +182,7 @@ class WhatsnewApp(App[None]):
 
     @on(Tell)
     async def _tell(self, event: Tell) -> None:
-        self.notify(event.body, title=event.title, markup=False)
+        kind, seconds = ("error", 30) if event.danger else ("information", 5)
+        self.notify(event.body, title=event.title, severity=kind, timeout=seconds, markup=False)  # type: ignore[arg-type]
         if self._settings.notifications:
             await self._notifier.notify(event.title, event.body)

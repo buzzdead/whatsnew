@@ -18,6 +18,17 @@ def download_folder(settings: Settings) -> Path:
     return Path(settings.download_dir).expanduser() if settings.download_dir else user_downloads_path()
 
 
+def existing_folder(base: Path, folder: str) -> Path:
+    """`folder` inside `base`, reusing folders that differ only in upper and lower case."""
+    path = base
+    for part in filter(None, folder.split("/")):
+        same = path / part
+        if not same.exists() and path.is_dir():
+            same = next((d for d in path.iterdir() if d.is_dir() and d.name.casefold() == part.casefold()), same)
+        path = same
+    return path
+
+
 def load[T](path: Path, shape: TypeAdapter[T], empty: T) -> T:
     try:
         return shape.validate_json(path.read_bytes())

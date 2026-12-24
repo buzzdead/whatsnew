@@ -41,7 +41,8 @@ class SettingsSaved(Message):
 class Tell(Message):
     """Something worth a desktop notification."""
 
-    def __init__(self, title: str, body: str) -> None:
+    def __init__(self, title: str, body: str, *, danger: bool = False) -> None:
         super().__init__()
         self.title = title
         self.body = body
+        self.danger = danger

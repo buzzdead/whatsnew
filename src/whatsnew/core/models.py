@@ -51,13 +51,24 @@ class Show:
 
 
 @dataclass(frozen=True, slots=True)
+class Getting:
+    """Episodes on their way; they count as seen when this download is done."""
+
+    transfer_id: str
+    keys: tuple[EpisodeKey, ...]
+    since: float
+
+
+@dataclass(frozen=True, slots=True)
 class Favourite:
-    """A followed show: the last episode the user got, and the last one they were told about."""
+    """A followed show: everything up to `seen` and all of `got` is taken care of."""
 
     show_id: int
     name: str
     seen: EpisodeKey | None = None
-    told: EpisodeKey | None = None
+    told: EpisodeKey | None = None  # the last one the user was notified about
+    got: tuple[EpisodeKey, ...] = ()
+    getting: tuple[Getting, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,14 +78,17 @@ class Followed:
     latest: Episode | None
     upcoming: Episode | None
     unseen: tuple[Episode, ...]
+    coming: tuple[Episode, ...] = ()  # being downloaded
 
 
 @dataclass(frozen=True, slots=True)
 class Wanted:
-    """The episode a search is for, so that downloading it can tick it off."""
+    """The show a search is for, so that the download gets the right folder and is ticked off."""
 
     show_id: int
-    key: EpisodeKey
+    show: str
+    season: int
+    number: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -108,6 +122,8 @@ class Transfer:
     peers: int
     ratio: float
     total_bytes: int
+    path: str = ""  # its file, or the folder with its files
+    checked: bool = False  # looked at for programs
 
     @property
     def paused(self) -> bool:

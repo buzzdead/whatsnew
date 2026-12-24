@@ -10,7 +10,7 @@ from textual.widgets import DataTable, Static
 from whatsnew.core.catalog import search_query, select_premieres
 from whatsnew.core.errors import WhatsnewError
 from whatsnew.core.following import Following
-from whatsnew.core.models import Premiere
+from whatsnew.core.models import Premiere, Wanted
 from whatsnew.core.ports import Posters, Schedule
 from whatsnew.core.settings import Settings
 from whatsnew.ui.messages import FavouritesChanged, FindTorrents, Loaded
@@ -111,7 +111,7 @@ class NewPane(Horizontal):
     @on(DataTable.RowSelected)
     def _pick(self) -> None:
         if p := self._selected():
-            self.post_message(FindTorrents(search_query(p)))
+            self.post_message(FindTorrents(search_query(p), Wanted(p.show_id, p.name, p.season)))
 
     @work(group="follow")
     async def action_follow(self) -> None:

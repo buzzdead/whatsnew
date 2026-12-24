@@ -5,10 +5,11 @@ from pathlib import Path
 import pytest
 
 from whatsnew.adapters.instances import Instances
+from whatsnew.adapters.opener import biggest_video
 from whatsnew.adapters.qbittorrent import TorrentDto, preferences
 from whatsnew.adapters.qbittorrent_process import QbittorrentProcess
 from whatsnew.adapters.schemas import EpisodeDto, SearchDto, ShowDto
-from whatsnew.adapters.stores import JsonFavourites, JsonSettings
+from whatsnew.adapters.stores import JsonFavourites, JsonSettings, existing_folder
 from whatsnew.core.errors import WhatsnewError
 from whatsnew.core.models import Favourite
 from whatsnew.core.settings import Settings
@@ -92,3 +93,25 @@ def test_knows_about_another_open_window(tmp_path: Path) -> None:
     first.join()
     second.join()
     assert first.others_open()
+
+
+def test_plays_the_biggest_video_and_nothing_else(tmp_path: Path) -> None:
+    (tmp_path / "sub").mkdir()
+    for name, size in (("sample.mkv", 1), ("sub/show.mkv", 5), ("setup.exe", 9)):
+        (tmp_path / name).write_bytes(b"x" * size)
+    assert biggest_video(tmp_path) == tmp_path / "sub/show.mkv"
+    assert biggest_video(tmp_path / "setup.exe") is None
+    assert biggest_video(tmp_path / "gone.mkv") is None
+
+
+def test_reuses_a_folder_spelled_with_other_capitals(tmp_path: Path) -> None:
+    (tmp_path / "Slow Horses").mkdir()
+    assert existing_folder(tmp_path, "slow horses/Season 01") == tmp_path / "Slow Horses/Season 01"
+    assert existing_folder(tmp_path, "") == tmp_path
+
+
+def test_the_check_notices_an_open_window(tmp_path: Path) -> None:
+    window, check = Instances(tmp_path / "lock"), Instances(tmp_path / "lock")
+    assert not check.any_open()
+    window.join()
+    assert check.any_open()

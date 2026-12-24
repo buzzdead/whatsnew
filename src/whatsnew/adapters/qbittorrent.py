@@ -8,13 +8,14 @@ import httpx
 from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from whatsnew.adapters.qbittorrent_process import USER, QbittorrentProcess, Session
-from whatsnew.adapters.stores import download_folder
+from whatsnew.adapters.stores import download_folder, existing_folder
 from whatsnew.core.errors import WhatsnewError
 from whatsnew.core.models import Torrent, Transfer
 from whatsnew.core.settings import Settings
 
 START_SECONDS = 15
 MB = 1_000_000
+CHECKED = "checked"  # a tag, so that it is remembered with the torrent
 STATUSES = {
     "downloading": "downloading", "forcedDL": "downloading",
     "metaDL": "finding info", "forcedMetaDL": "finding info",
@@ -36,6 +37,8 @@ class TorrentDto(BaseModel):
     num_leechs: int = 0
     ratio: float = 0
     size: int = 0
+    content_path: str = ""
+    tags: str = ""
 
     def to_core(self) -> Transfer:
         status = STATUSES.get(self.state, self.state)
@@ -50,10 +53,17 @@ class TorrentDto(BaseModel):
             peers=self.num_seeds + self.num_leechs,
             ratio=self.ratio,
             total_bytes=max(self.size, 0),
+            path=self.content_path,
+            checked=CHECKED in self.tags.split(", "),
         )
 
 
+class FileDto(BaseModel):
+    name: str
+
+
 TORRENTS = TypeAdapter(list[TorrentDto])
+FILES = TypeAdapter(list[FileDto])
 
 
 def preferences(settings: Settings) -> dict[str, Any]:
@@ -77,9 +87,11 @@ class Qbittorrent:
         self._client: httpx.AsyncClient | None = None
         self._starting = asyncio.Lock()
 
-    async def add(self, torrent: Torrent) -> bool:
+    async def add(self, torrent: Torrent, folder: str) -> bool:
         client = await self._running()
-        res = await self._request(client, "POST", "torrents/add", {"urls": torrent.magnet or torrent.link})
+        path = existing_folder(download_folder(self._settings), folder)
+        body = {"urls": torrent.magnet or torrent.link, "savepath": str(path), "autoTMM": "false"}
+        res = await self._request(client, "POST", "torrents/add", body)
         if res.status_code == 409:  # it is in the list, or the link is no good
             known = await self._call(client, "GET", "torrents/info", {"hashes": torrent.info_hash or "none"})
             if TORRENTS.validate_json(known):
@@ -107,6 +119,14 @@ class Qbittorrent:
     async def remove(self, transfer_id: str) -> None:
         body = {"hashes": transfer_id, "deleteFiles": "false"}
         await self._call(await self._running(), "POST", "torrents/delete", body)
+
+    async def files(self, transfer_id: str) -> list[str]:
+        body = await self._call(await self._running(), "GET", "torrents/files", {"hash": transfer_id})
+        return [f.name for f in FILES.validate_json(body)]
+
+    async def mark_checked(self, transfer_id: str) -> None:
+        body = {"hashes": transfer_id, "tags": CHECKED}
+        await self._call(await self._running(), "POST", "torrents/addTags", body)
 
     async def apply(self, settings: Settings) -> None:
         self._settings = settings

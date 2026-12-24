@@ -1,4 +1,4 @@
-"""Follows the downloads for every tab: the line at the bottom, and a note when one finishes."""
+"""Follows the downloads for every tab: the line at the bottom, and a note when something happens."""
 
 from rich.text import Text
 from textual import work
@@ -7,10 +7,10 @@ from textual.widgets import Static
 
 from whatsnew.core.errors import WhatsnewError
 from whatsnew.core.models import Transfer
-from whatsnew.core.ports import Downloader
+from whatsnew.core.oversight import Oversight
 from whatsnew.core.settings import Settings
 from whatsnew.ui import format
-from whatsnew.ui.messages import Tell
+from whatsnew.ui.messages import FavouritesChanged, Tell
 
 POLL_SECONDS = 1.5
 
@@ -23,11 +23,11 @@ class TransferWatch(Static):
             super().__init__()
             self.transfers = transfers
 
-    def __init__(self, downloader: Downloader, settings: Settings) -> None:
+    def __init__(self, oversight: Oversight, settings: Settings) -> None:
         super().__init__()
-        self._downloader = downloader
+        self._oversight = oversight
         self._settings = settings
-        self._unfinished: set[str] = set()
+        self._busy = False
         self._failing = False
 
     def configure(self, settings: Settings) -> None:
@@ -37,22 +37,27 @@ class TransferWatch(Static):
         self.set_interval(POLL_SECONDS, self.poll)
         self.poll()
 
-    @work(exclusive=True)
+    @work
     async def poll(self) -> None:
+        if self._busy:  # never cut one short: it may be pausing a fake
+            return
+        self._busy = True
         try:
-            transfers = await self._downloader.transfers()
+            found = await self._oversight.look()
             self._failing = False
         except WhatsnewError as exc:
             if not self._failing:  # say it once, not at every poll
                 self.notify(str(exc), severity="error", markup=False)
             self._failing = True
             return
-        for t in transfers:
-            if t.done and t.id in self._unfinished:
-                self.post_message(Tell("Download finished", t.name))
-        self._unfinished = {t.id for t in transfers if not t.done}
-        self.update(self._line(transfers))
-        self.post_message(self.Polled(transfers))
+        finally:
+            self._busy = False
+        for alert in found.alerts:
+            self.post_message(Tell(alert.title, alert.body, danger=alert.danger))
+        if found.favourites_changed:
+            self.post_message(FavouritesChanged())
+        self.update(self._line(found.transfers))
+        self.post_message(self.Polled(found.transfers))
 
     def _line(self, transfers: list[Transfer]) -> Text:
         def limit(value: float) -> str:

@@ -4,7 +4,8 @@ A terminal app that shows which TV shows are new, keeps track of the ones you fo
 
 - **New**: shows that premiered lately, with poster, description and rating
 - **Favourites**: which episodes are out and not downloaded yet, and when the next one airs
-- **Search** and **Downloads**, with speed limits and seeding rules
+- **Search** and **Downloads**, with speed limits, seeding rules, a folder per show, and a warning when a torrent
+  contains a program instead of a video
 - **Settings** for folder, limits, preferred quality, countries, language and notifications
 
 New shows come from [TVmaze](https://www.tvmaze.com/api) (no account needed), search goes through
@@ -23,6 +24,8 @@ background. Only download what you have the right to.
 | --- | --- | --- |
 | A terminal that shows images, such as [kitty](https://sw.kovidgoyal.net/kitty/), Ghostty or foot | sharp posters; the app runs in any modern terminal, and others draw posters in coloured blocks | `sudo pacman -S kitty` |
 | `notify-send` | desktop notifications | `sudo pacman -S libnotify` |
+| `xdg-open` | playing a download in your video player | `sudo pacman -S xdg-utils` |
+| systemd | checking for new episodes while the app is closed | already there |
 
 The Python packages (Textual, textual-image, httpx, pydantic, platformdirs) are listed in `pyproject.toml` and
 install by themselves. Made for Linux; other systems are untested.
@@ -44,14 +47,26 @@ whatsnew
 | New | `enter` find torrents, `f` favourite, `s` new seasons too, `a` all types, `l` all languages, `r` refresh |
 | Favourites | `enter` find the next episode to get, `n` add any show, `m` mark all as seen, `x` remove, `r` refresh |
 | Search | `enter` or `d` download, `s` sort, `c` category |
-| Downloads | `p` pause/resume, `x` remove from the list (files stay) |
+| Downloads | `enter` play, `o` open the folder, `p` pause/resume, `x` remove from the list (files stay) |
 | Settings | `↑` `↓` move, `enter` open a choice, `ctrl+s` save |
+
+## How it decides
+
+- **Favourites**: an episode counts as yours when its download is done, not when it starts. Remove the download before
+  that and the episode is listed as missing again. A season pack ticks off every episode that was missing.
+- **Folders**: `Show/Season 01/`, from the show you picked or else from the torrent's name. Movies go straight into the
+  download folder.
+- **Fakes**: a torrent with a program in it (`.exe`, `.lnk`, `.msi` and so on) is paused once, with a warning. Resume it
+  with `p` if you know what it is. This is no virus scanner.
 
 ## In the background
 
 qBittorrent starts at the first download, with a profile of its own: a qBittorrent you already use is not touched.
 It only listens for commands on this computer, with a new password at every start. Quitting stops it, unless
 something is still downloading or "Seed after quitting" is on.
+
+"Check while closed" in the settings adds a systemd user timer that runs `whatsnew --check` four times a day. It
+notifies you about new episodes, and stops qBittorrent when it is still running with nothing left to do.
 
 | What | Where |
 | --- | --- |

@@ -28,8 +28,8 @@ class TorrentSearch(Protocol):
 
 
 class Downloader(Protocol):
-    async def add(self, torrent: Torrent) -> bool:
-        """False when it was in the list already."""
+    async def add(self, torrent: Torrent, folder: str) -> bool:
+        """Into `folder` inside the download folder. False when it was in the list already."""
         ...
 
     async def transfers(self) -> list[Transfer]: ...
@@ -41,6 +41,12 @@ class Downloader(Protocol):
     async def remove(self, transfer_id: str) -> None:
         """Take it off the list; the files stay."""
         ...
+
+    async def files(self, transfer_id: str) -> list[str]:
+        """Empty while the torrent has not told yet."""
+        ...
+
+    async def mark_checked(self, transfer_id: str) -> None: ...
 
     async def apply(self, settings: Settings) -> None: ...
 
@@ -55,6 +61,18 @@ class SettingsStore(Protocol):
     def load(self) -> Settings: ...
 
     def save(self, settings: Settings) -> None: ...
+
+
+class Opener(Protocol):
+    async def play(self, path: str) -> None:
+        """Open the video at `path`, or the biggest one in that folder."""
+        ...
+
+    async def show_folder(self, path: str) -> None: ...
+
+
+class BackgroundCheck(Protocol):
+    async def switch(self, on: bool) -> None: ...
 
 
 class Notifier(Protocol):

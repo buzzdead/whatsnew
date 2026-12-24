@@ -1,7 +1,8 @@
 from dataclasses import replace
 
-from fakes import EPISODES, SHOW, Rig
-from textual.widgets import DataTable, Input, OptionList, TabbedContent
+from fakes import EPISODES, Rig
+from textual.pilot import Pilot
+from textual.widgets import DataTable, Input, OptionList, Switch, TabbedContent
 
 from whatsnew.core.models import Favourite
 
@@ -52,28 +53,72 @@ async def test_enter_works_after_a_slow_load() -> None:
         assert rig.search.asked == [("Law and Order Unit X", "tv")]
 
 
-async def test_follow_then_get_each_episode() -> None:
+async def finish(rig: Rig, pilot: Pilot[None], index: int) -> None:
+    done = replace(rig.downloader.items[index], status="seeding", done=True, progress=1, path="/videos/x")
+    rig.downloader.items[index] = done
+    await poll(rig, pilot)
+
+
+async def poll(rig: Rig, pilot: Pilot[None]) -> None:
+    rig.app._watch.poll()
+    await pilot.pause(0.1)
+
+
+async def test_an_episode_counts_only_when_its_download_is_done() -> None:
     rig = Rig()
     async with rig.app.run_test(size=SIZE) as pilot:
         await pilot.pause()
         await pilot.press("f")
         await pilot.pause()
-        assert [f.show_id for f in rig.favourites.value] == [SHOW.show_id]
         await pilot.press("2", "enter")
         await pilot.pause()
         assert rig.search.asked[-1] == ("Law and Order Unit X S01E01", "tv")
         await pilot.press("d")
-        await pilot.pause()
-        assert rig.favourites.value[0].seen == (1, 1)
-        await pilot.press("2", "enter")
+        await poll(rig, pilot)
+        assert rig.favourites.value[0].got == () and rig.favourites.value[0].getting[0].keys == ((1, 1),)
+        assert rig.downloader.folders == ["Law & Order Ünit [X]/Season 01"]
+        await pilot.press("2", "enter")  # the first is on its way, so this looks for the second
         await pilot.pause()
         assert rig.search.asked[-1] == ("Law and Order Unit X S01E02", "tv")
+        await finish(rig, pilot, 0)
+        assert rig.favourites.value[0].got == ((1, 1),) and rig.favourites.value[0].getting == ()
         await pilot.press("2", "m")
         await pilot.pause()
-        assert rig.favourites.value[0].seen == EPISODES[1].key
+        assert rig.favourites.value[0].seen == EPISODES[1].key and rig.favourites.value[0].got == ()
         await pilot.press("x")
         await pilot.pause()
         assert rig.favourites.value == [] and rows(rig, "favourites") == 0
+
+
+async def test_play_and_open_folder() -> None:
+    rig = Rig()
+    async with rig.app.run_test(size=SIZE) as pilot:
+        await pilot.pause()
+        await pilot.press("slash", "z", "enter")
+        await pilot.pause()
+        await pilot.press("d")
+        await poll(rig, pilot)
+        await pilot.press("4", "enter")
+        await pilot.pause()
+        assert rig.opener.opened == []  # not finished yet
+        await finish(rig, pilot, 0)
+        await pilot.press("enter", "o")
+        await pilot.pause()
+        assert rig.opener.opened == [("play", "/videos/x"), ("folder", "/videos/x")]
+
+
+async def test_a_program_in_a_torrent_pauses_it_once() -> None:
+    rig = Rig()
+    rig.downloader.contents = ["Show/Show.S01E01.mkv.exe", "Show/readme.txt"]
+    async with rig.app.run_test(size=SIZE) as pilot:
+        await pilot.pause()
+        await pilot.press("slash", "z", "enter")
+        await pilot.pause()
+        await pilot.press("d")
+        for _ in range(3):
+            await poll(rig, pilot)
+        assert rig.downloader.done == [("pause", "b" * 40)]
+        assert rig.notifier.sent == ["Paused: this may be a fake"]
 
 
 async def test_another_search_does_not_tick_off_the_episode() -> None:
@@ -117,7 +162,12 @@ async def test_settings_are_saved_and_used() -> None:
         rig.app.query_one("#days", Input).value = "many"
         await pilot.press("ctrl+s")
         await pilot.pause()
-        assert rig.settings.value.days == 7
+        assert rig.settings.value.days == 7 and rig.background.switched == []
+        rig.app.query_one("#days", Input).value = "7"
+        rig.app.query_one("#background_check", Switch).value = True
+        await pilot.press("ctrl+s")
+        await pilot.pause()
+        assert rig.background.switched == [True]
         rig.app.theme = "nord"
         await pilot.pause()
         assert rig.settings.value.theme == "nord" and rig.settings.value.days == 7
@@ -132,8 +182,7 @@ async def test_notifies_once_when_a_download_finishes_and_for_new_episodes() -> 
         await pilot.pause()
         await pilot.press("d")
         await pilot.pause()
-        rig.downloader.items[0] = replace(rig.downloader.items[0], status="seeding", done=True, progress=1)
-        for _ in range(2):
-            rig.app._watch.poll()
-            await pilot.pause()
+        await poll(rig, pilot)
+        await finish(rig, pilot, 0)
+        await poll(rig, pilot)
         assert rig.notifier.sent == ["New episode of A", "Download finished"]

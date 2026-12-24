@@ -58,7 +58,7 @@ class FavouritesPane(Vertical):
         row = table.cursor_row
         table.clear()
         for f in self._shown:
-            to_get = Text(f"● {len(f.unseen)} new", style="bold green") if f.unseen else Text("–", style="dim")
+            to_get = progress(f)
             latest = f"{f.latest.code}  {f.latest.airdate}" if f.latest else "–"
             coming = f"{f.upcoming.code}  {when(f.upcoming)}" if f.upcoming else "–"
             table.add_row(Text(f.favourite.name), to_get, latest, coming, Text(f.status, style="dim"))
@@ -78,7 +78,8 @@ class FavouritesPane(Vertical):
         episode = (f.unseen[0] if f.unseen else f.latest) if f else None
         if f and episode:
             query = f"{release_name(f.favourite.name)} {episode.code}"
-            self.post_message(FindTorrents(query, Wanted(f.favourite.show_id, episode.key)))
+            wanted = Wanted(f.favourite.show_id, f.favourite.name, episode.season, episode.number)
+            self.post_message(FindTorrents(query, wanted))
 
     def action_mark_seen(self) -> None:
         if (f := self._selected()) and f.latest:
@@ -107,6 +108,13 @@ class FavouritesPane(Vertical):
         except WhatsnewError as exc:
             self.notify(str(exc), severity="error", markup=False)
         self.post_message(FavouritesChanged())
+
+
+def progress(f: Followed) -> Text:
+    text = Text(f"● {len(f.unseen)} new" if f.unseen else "", style="bold green")
+    if f.coming:
+        text.append(f"{'  ' if f.unseen else ''}↓ {len(f.coming)} coming", style="not bold cyan")
+    return text if text.plain else Text("–", style="dim")
 
 
 def when(episode: Episode) -> str:

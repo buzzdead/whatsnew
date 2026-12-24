@@ -3,7 +3,7 @@
 from collections.abc import Awaitable
 
 from rich.text import Text
-from textual import work
+from textual import on, work
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Vertical
@@ -11,7 +11,7 @@ from textual.widgets import DataTable, Static
 
 from whatsnew.core.errors import WhatsnewError
 from whatsnew.core.models import Transfer
-from whatsnew.core.ports import Downloader
+from whatsnew.core.ports import Downloader, Opener
 from whatsnew.ui import format
 
 STYLES = {"downloading": "cyan", "seeding": "green", "finished": "green", "failed": "red"}
@@ -19,13 +19,16 @@ STYLES = {"downloading": "cyan", "seeding": "green", "finished": "green", "faile
 
 class DownloadsPane(Vertical):
     BINDINGS = [
+        Binding("enter", "play", "Play"),  # for the footer; the list handles the key
+        Binding("o", "show_folder", "Open folder"),
         Binding("p", "pause_resume", "Pause/resume"),
         Binding("x", "remove", "Remove (keeps files)"),
     ]
 
-    def __init__(self, downloader: Downloader) -> None:
+    def __init__(self, downloader: Downloader, opener: Opener) -> None:
         super().__init__()
         self._downloader = downloader
+        self._opener = opener
         self._rows: list[Transfer] = []
 
     def compose(self) -> ComposeResult:
@@ -57,6 +60,18 @@ class DownloadsPane(Vertical):
     def _selected(self) -> Transfer | None:
         row = self.query_one(DataTable).cursor_row
         return self._rows[row] if 0 <= row < len(self._rows) else None
+
+    @on(DataTable.RowSelected)
+    def action_play(self) -> None:
+        t = self._selected()
+        if t and t.done:
+            self._do(self._opener.play(t.path))
+        elif t:
+            self.notify("Not finished yet", severity="warning")
+
+    def action_show_folder(self) -> None:
+        if t := self._selected():
+            self._do(self._opener.show_folder(t.path))
 
     def action_pause_resume(self) -> None:
         if t := self._selected():
