@@ -22,6 +22,7 @@ class SearchPane(Vertical):
         Binding("d", "download", "Download"),
         Binding("s", "next_order", "Sort"),
         Binding("c", "next_category", "Category"),
+        Binding("down", "leave_box", show=False),  # the list handles its own arrows
     ]
 
     def __init__(self, search: TorrentSearch, quality: str) -> None:
@@ -36,7 +37,7 @@ class SearchPane(Vertical):
         self._note = ""
 
     def compose(self) -> ComposeResult:
-        yield Input(placeholder="Search for a show, then press Enter", id="search-box")
+        yield Input(placeholder="Press / to type, then Enter to search", id="search-box")
         yield Static(id="search-status", classes="status")
         yield DataTable(id="search-table", cursor_type="row")
 
@@ -75,7 +76,7 @@ class SearchPane(Vertical):
         finally:
             table.loading = False
         self._fill()
-        (table if self._shown else self.query_one(Input)).focus()
+        table.focus()
 
     def _fill(self) -> None:
         self._shown = rank(self._found, self._order, self._quality)
@@ -98,6 +99,9 @@ class SearchPane(Vertical):
     @on(DataTable.RowSelected)
     def _selected(self, event: DataTable.RowSelected) -> None:
         self._pick(event.cursor_row)
+
+    def action_leave_box(self) -> None:
+        self.query_one(DataTable).focus()
 
     def action_download(self) -> None:
         self._pick(self.query_one(DataTable).cursor_row)

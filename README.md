@@ -40,12 +40,12 @@ whatsnew
 
 | Tab | Keys |
 | --- | --- |
-| Everywhere | `1`–`5` tabs, `/` search, `esc` back, `ctrl+p` themes, `q` quit |
+| Everywhere | `←` `→` or `1`–`5` change page, `/` type a search, `esc` back, `ctrl+p` themes, `q` quit |
 | New | `enter` find torrents, `f` favourite, `s` new seasons too, `a` all types, `l` all languages, `r` refresh |
 | Favourites | `enter` find the next episode to get, `n` add any show, `m` mark all as seen, `x` remove, `r` refresh |
 | Search | `enter` or `d` download, `s` sort, `c` category |
 | Downloads | `p` pause/resume, `x` remove from the list (files stay) |
-| Settings | `ctrl+s` save |
+| Settings | `↑` `↓` move, `enter` open a choice, `ctrl+s` save |
 
 ## In the background
 
@@ -69,3 +69,7 @@ something is still downloading or "Seed after quitting" is on.
 ```sh
 uv run pytest && uv run ruff check . && uv run mypy src && uv run lint-imports
 ```
+
+## License
+
+[MIT](LICENSE)

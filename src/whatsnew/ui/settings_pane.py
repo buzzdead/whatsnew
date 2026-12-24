@@ -16,8 +16,18 @@ from whatsnew.ui.messages import SettingsSaved
 SEED_LABELS = {"ratio": "at this ratio", "hours": "after this many hours", "never": "never"}
 
 
-class SettingsPane(VerticalScroll, can_focus=False):
-    BINDINGS = [Binding("ctrl+s", "save", "Save")]
+class Choice(Select[str], inherit_bindings=False):
+    """Opens with enter or space only, so that up and down move between the settings."""
+
+    BINDINGS = [Binding("enter,space", "show_overlay", "Choose", show=False)]
+
+
+class SettingsPane(VerticalScroll, can_focus=True, inherit_bindings=False):
+    BINDINGS = [
+        Binding("down", "app.focus_next", "Next setting"),
+        Binding("up", "app.focus_previous", "Previous setting"),
+        Binding("ctrl+s", "save", "Save"),
+    ]
     DEFAULT_CSS = """
     SettingsPane Horizontal { height: 3; }
     SettingsPane Label { width: 30; padding: 1; }
@@ -58,7 +68,7 @@ class SettingsPane(VerticalScroll, can_focus=False):
 
     @staticmethod
     def _choice(name: str, label: str, options: list[tuple[str, str]], value: str) -> ComposeResult:
-        yield Horizontal(Label(label), Select(options, value=value, allow_blank=False, id=name))
+        yield Horizontal(Label(label), Choice(options, value=value, allow_blank=False, id=name))
 
     @staticmethod
     def _switch(name: str, label: str, value: bool) -> ComposeResult:
@@ -72,7 +82,7 @@ class SettingsPane(VerticalScroll, can_focus=False):
     @on(Input.Submitted)
     def action_save(self) -> None:
         typed = {field.id or "": field.value for field in self.query(Input)}
-        chosen = {field.id or "": field.value for field in self.query(Select)}
+        chosen = {field.id or "": field.value for field in self.query(Choice)}
         switched = {field.id or "": field.value for field in self.query(Switch)}
         try:
             fields = parse_fields(typed)

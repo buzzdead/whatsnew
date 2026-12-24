@@ -17,6 +17,8 @@ from whatsnew.ui.search_pane import SearchPane
 from whatsnew.ui.settings_pane import SettingsPane
 from whatsnew.ui.transfer_watch import TransferWatch
 
+TABS = ("new", "favourites", "search", "downloads", "settings")
+
 
 class WhatsnewApp(App[None]):
     TITLE = "whatsnew"
@@ -28,9 +30,11 @@ class WhatsnewApp(App[None]):
     """
     BINDINGS = [
         *(Binding(key, f"tab('{tab}')", tab, show=False)
-          for key, tab in zip("12345", ("new", "favourites", "search", "downloads", "settings"), strict=True)),
+          for key, tab in zip("12345", TABS, strict=True)),
         Binding("slash", "search", "Search"),
-        Binding("escape", "tab('new')", "Back"),
+        Binding("left", "turn(-1)", "Previous page", show=False, priority=True),
+        Binding("right", "turn(1)", "Next page", show=False, priority=True),
+        Binding("escape", "leave", "Back"),
         Binding("q", "quit", "Quit"),
     ]  # fmt: skip
 
@@ -81,13 +85,29 @@ class WhatsnewApp(App[None]):
         self._new.query_one(DataTable).focus()
 
     def action_tab(self, name: str) -> None:
+        """Never lands in a text field, so that the number keys keep working."""
         self.query_one(TabbedContent).active = name
         if name == "settings":
-            self._settings_pane.query(Input).first().focus()
-        elif name == "search" and not self._search.query_one(DataTable).row_count:
-            self._search.query_one(Input).focus()
+            self._settings_pane.focus()
         else:
             self.query_one(f"#{name}-table", DataTable).focus()
+
+    def action_turn(self, step: int) -> None:
+        """The next or previous page, round and round. In a text field with text the arrows move the cursor."""
+        field = self.focused
+        if isinstance(field, Input) and field.value:
+            if step < 0:
+                field.action_cursor_left()
+            else:
+                field.action_cursor_right()
+            return
+        here = TABS.index(self.query_one(TabbedContent).active)
+        self.action_tab(TABS[(here + step) % len(TABS)])
+
+    def action_leave(self) -> None:
+        """Out of a text field first, then to the first page."""
+        typing = isinstance(self.focused, Input)
+        self.action_tab(self.query_one(TabbedContent).active if typing else "new")
 
     def action_search(self) -> None:
         self.action_tab("search")
