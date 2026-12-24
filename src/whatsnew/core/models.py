@@ -24,6 +24,19 @@ class Premiere:
 
 
 @dataclass(frozen=True, slots=True)
+class Movie:
+    movie_id: int
+    title: str
+    released: str  # for home viewing: digital or on disc
+    language: str
+    genres: tuple[str, ...]
+    rating: float | None
+    summary: str
+    url: str
+    image: str = ""
+
+
+@dataclass(frozen=True, slots=True)
 class Episode:
     season: int
     number: int

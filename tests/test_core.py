@@ -9,7 +9,7 @@ from whatsnew.core.errors import WhatsnewError
 from whatsnew.core.following import Following, follow_up
 from whatsnew.core.models import Favourite, Show
 from whatsnew.core.ranking import rank
-from whatsnew.core.settings import parse_fields
+from whatsnew.core.settings import Settings, parse_fields
 
 
 def names(**options: object) -> list[str]:
@@ -70,7 +70,7 @@ def test_preferred_quality_goes_first_unless_dead() -> None:
 
 TYPED = {
     "download_dir": " ", "down_limit": "2,5", "up_limit": "", "seed_amount": "1",
-    "days": "30", "countries": "us, gb no us", "language": "norwegian",
+    "days": "30", "countries": "us, gb no us", "language": "norwegian", "tmdb_key": " abc \n",
 }  # fmt: skip
 
 
@@ -78,6 +78,11 @@ def test_settings_accept_what_people_type() -> None:
     fields = parse_fields(TYPED)
     assert fields["down_limit"] == 2.5 and fields["up_limit"] == 0
     assert fields["countries"] == ("US", "GB", "NO") and fields["language"] == "Norwegian"
+    assert fields["tmdb_key"] == "abc"
+
+
+def test_the_key_never_shows_in_logs() -> None:
+    assert "abc" not in repr(Settings(tmdb_key="abc"))
 
 
 @pytest.mark.parametrize(

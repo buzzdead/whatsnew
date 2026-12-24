@@ -64,11 +64,13 @@ class SettingsPane(VerticalScroll, can_focus=True, inherit_bindings=False):
         yield from self._text("days", "Days to look back", str(s.days), "1 to 90")
         yield from self._text("countries", "TV from countries", " ".join(s.countries), "streaming is always included")
         yield from self._text("language", "Language", s.language, "")
+        hint = "free, from themoviedb.org/settings/api; for the list of new movies"
+        yield from self._text("tmdb_key", "TMDB key", s.tmdb_key, hint, secret=True)
         yield Button("Save (ctrl+s)", variant="primary")
 
     @staticmethod
-    def _text(name: str, label: str, value: str, hint: str) -> ComposeResult:
-        yield Horizontal(Label(label), Input(value, id=name), Static(hint, classes="hint", markup=False))
+    def _text(name: str, label: str, value: str, hint: str, *, secret: bool = False) -> ComposeResult:
+        yield Horizontal(Label(label), Input(value, id=name, password=secret), Static(hint, classes="hint", markup=False))
 
     @staticmethod
     def _choice(name: str, label: str, options: list[tuple[str, str]], value: str) -> ComposeResult:

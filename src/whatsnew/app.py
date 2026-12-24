@@ -11,15 +11,19 @@ from pathlib import Path
 from platformdirs import PlatformDirs, user_config_path, user_downloads_path
 
 from whatsnew.adapters.instances import Instances
+from whatsnew.adapters.json_api import JsonApi
 from whatsnew.adapters.notifier import DesktopNotifier
 from whatsnew.adapters.opener import DesktopOpener
+from whatsnew.adapters.posters import PosterFiles
 from whatsnew.adapters.qbittorrent import Qbittorrent
 from whatsnew.adapters.qbittorrent_process import QbittorrentProcess
 from whatsnew.adapters.stores import JsonFavourites, JsonSettings
 from whatsnew.adapters.systemd_timer import SystemdTimer
+from whatsnew.adapters.tmdb import BASE_URL as TMDB
+from whatsnew.adapters.tmdb import TmdbMovies
 from whatsnew.adapters.torlink_search import TorlinkSearch
-from whatsnew.adapters.tvmaze import TvmazePosters, TvmazeSchedule, TvmazeShows
-from whatsnew.adapters.tvmaze_api import TvmazeApi
+from whatsnew.adapters.tvmaze import BASE_URL as TVMAZE
+from whatsnew.adapters.tvmaze import TvmazeSchedule, TvmazeShows
 from whatsnew.core.errors import WhatsnewError
 from whatsnew.core.following import Following
 from whatsnew.core.oversight import Oversight
@@ -41,7 +45,7 @@ class Parts:
     dirs: PlatformDirs
     store: JsonSettings
     settings: Settings
-    api: TvmazeApi
+    api: JsonApi
     following: Following
     process: QbittorrentProcess
     downloader: Qbittorrent
@@ -53,7 +57,7 @@ def assemble() -> Parts:
     dirs = PlatformDirs(appname="whatsnew", appauthor=False)
     store = JsonSettings(dirs.user_config_path / "settings.json")
     settings = store.load()
-    api = TvmazeApi(dirs.user_cache_path)
+    api = JsonApi("TVmaze", TVMAZE, dirs.user_cache_path)
     process = QbittorrentProcess(nox, dirs.user_data_path / "qbittorrent", dirs.user_state_path)
     return Parts(
         dirs=dirs,
@@ -72,10 +76,12 @@ async def run() -> bool:
     torlnk = find_program("torlnk", "yay -S torlink")
     parts = assemble()
     parts.instances.join()
+    tmdb = JsonApi("TMDB", TMDB, parts.dirs.user_cache_path)
     program = shutil.which("whatsnew") or str(Path(sys.argv[0]).resolve())
     ui = WhatsnewApp(
         schedule=TvmazeSchedule(parts.api),
-        posters=TvmazePosters(parts.dirs.user_cache_path / "posters"),
+        movies=TmdbMovies(tmdb),
+        posters=PosterFiles(parts.dirs.user_cache_path / "posters"),
         following=parts.following,
         search=TorlinkSearch(torlnk),
         downloader=parts.downloader,
@@ -89,6 +95,7 @@ async def run() -> bool:
     try:
         await run_until_closed(ui)
     finally:
+        await tmdb.close()
         await parts.api.close()
         still_running = await parts.downloader.close(others_open=parts.instances.others_open())
     return still_running

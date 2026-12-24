@@ -27,7 +27,6 @@ class NewPane(Horizontal):
     ]
     DEFAULT_CSS = """
     NewPane > Vertical { width: 2fr; }
-    NewPane > ShowCard { width: 1fr; }
     """
 
     def __init__(self, schedule: Schedule, posters: Posters, following: Following, settings: Settings) -> None:

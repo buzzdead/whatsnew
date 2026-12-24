@@ -2,13 +2,13 @@
 
 # whatsnew
 
-A terminal app to find and download TV shows, movies and anime, without visiting torrent websites. For TV it also
-shows what is new and keeps track of the shows you follow.
+A terminal app to find and download TV shows, movies and anime, without visiting torrent websites. It also shows
+what is new, and keeps track of the shows you follow.
 
 | | TV shows | Movies | Anime |
 | --- | --- | --- | --- |
 | Search and download | yes | yes | yes |
-| What is new, with posters, descriptions and ratings | yes | not yet | what TVmaze lists |
+| What is new, with posters, descriptions and ratings | yes | yes, with a [free key](#new-movies) | what TVmaze lists |
 | Favourites: which episodes are out, and when the next one airs | yes | not yet | what TVmaze lists |
 
 - **Search** in one place: `c` switches between TV, movies, anime and everything
@@ -38,6 +38,21 @@ background. Only download what you have the right to.
 The Python packages (Textual, textual-image, httpx, pydantic, platformdirs) are listed in `pyproject.toml` and
 install by themselves. Made for Linux; other systems are untested.
 
+## New movies
+
+The list of new movies comes from [TMDB](https://www.themoviedb.org), which gives every user a key of their own; its
+terms do not allow sharing one. Everything else in the app works without it.
+
+1. Make a free account at [themoviedb.org](https://www.themoviedb.org/signup).
+2. Ask for a key for personal use at [themoviedb.org/settings/api](https://www.themoviedb.org/settings/api).
+3. Paste the API key or the read access token in Settings (`5`) and save with `ctrl+s`.
+4. Press `m` on the first page. `u` shows what comes out in the next two months.
+
+The key stays in `~/.config/whatsnew/settings.json`, which only you can read. The list holds movies that are out
+digitally or on disc in the first country of your settings.
+
+This product uses the TMDB API but is not endorsed or certified by TMDB.
+
 ## Install
 
 ```sh
@@ -61,7 +76,7 @@ If the launcher shows a "missing" symbol instead of the icon, restart your deskt
 | Tab | Keys |
 | --- | --- |
 | Everywhere | `←` `→` or `1`–`5` change page, `/` type a search, `esc` back, `ctrl+p` themes, `q` quit |
-| New | `enter` find torrents, `f` favourite, `s` new seasons too, `a` all types, `l` all languages, `r` refresh |
+| New | `m` TV or movies, `enter` find torrents, `f` favourite, `s` new seasons too, `a` all types, `l` all languages, `r` refresh |
 | Favourites | `enter` find the next episode to get, `n` add any show, `m` mark all as seen, `x` remove, `r` refresh |
 | Search | `/` type, `enter` or `d` download, `s` sort, `c` TV, movies, anime or all |
 | Downloads | `enter` play, `o` open the folder, `p` pause/resume, `x` remove from the list (files stay) |
@@ -94,7 +109,7 @@ notifies you about new episodes, and stops qBittorrent when it is still running 
 ## Code
 
 - `core/`: models, rules, and the interfaces (`ports.py`) the rest relies on
-- `adapters/`: TVmaze, torlink, qBittorrent, files. Another search or download program is a new file here, wired up
+- `adapters/`: TVmaze, TMDB, torlink, qBittorrent, files. Another search or download program is a new file here, wired up
   in `app.py`
 - `ui/`: one file per tab
 

@@ -7,9 +7,10 @@ from whatsnew.core.settings import Settings
 
 
 class FindTorrents(Message):
-    def __init__(self, query: str, wanted: Wanted | None = None) -> None:
+    def __init__(self, query: str, wanted: Wanted | None = None, category: str = "tv") -> None:
         super().__init__()
         self.query = query
+        self.category = category
         self.wanted = wanted
 
 

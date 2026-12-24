@@ -3,7 +3,7 @@
 from pathlib import Path
 from typing import Protocol
 
-from whatsnew.core.models import Favourite, Premiere, SearchReport, Show, Torrent, Transfer
+from whatsnew.core.models import Favourite, Movie, Premiere, SearchReport, Show, Torrent, Transfer
 from whatsnew.core.settings import Settings
 
 
@@ -19,8 +19,14 @@ class ShowGuide(Protocol):
         ...
 
 
+class MovieGuide(Protocol):
+    async def releases(
+        self, key: str, days: int, country: str, *, upcoming: bool, refresh: bool = False
+    ) -> list[Movie]: ...
+
+
 class Posters(Protocol):
-    async def poster(self, show_id: int, url: str) -> Path | None: ...
+    async def poster(self, name: str, url: str) -> Path | None: ...
 
 
 class TorrentSearch(Protocol):

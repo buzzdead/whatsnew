@@ -1,7 +1,7 @@
 """The user's settings, and reading them from what was typed."""
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from whatsnew.core.errors import WhatsnewError
 
@@ -24,6 +24,7 @@ class Settings:
     tidy_folders: bool = True
     notifications: bool = True
     background_check: bool = False
+    tmdb_key: str = field(default="", repr=False)  # the user's own; never shown or logged
     theme: str = "tokyo-night"
 
 
@@ -56,5 +57,6 @@ def parse_fields(typed: Mapping[str, str]) -> dict[str, object]:
         "seed_amount": parse_number(typed["seed_amount"], "Seeding"),
         "days": int(days),
         "countries": parse_countries(typed["countries"]),
+        "tmdb_key": "".join(typed["tmdb_key"].split()),
         "language": typed["language"].strip().capitalize() or "English",
     }

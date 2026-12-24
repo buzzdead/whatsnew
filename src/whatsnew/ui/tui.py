@@ -11,6 +11,7 @@ from whatsnew.core.oversight import Oversight
 from whatsnew.core.ports import (
     BackgroundCheck,
     Downloader,
+    MovieGuide,
     Notifier,
     Opener,
     Posters,
@@ -23,12 +24,19 @@ from whatsnew.core.settings import Settings
 from whatsnew.ui.downloads_pane import DownloadsPane
 from whatsnew.ui.favourites_pane import FavouritesPane
 from whatsnew.ui.messages import Download, FavouritesChanged, FindTorrents, Loaded, SettingsSaved, Tell
+from whatsnew.ui.movies_pane import MoviesPane
+from whatsnew.ui.new_page import NewPage
 from whatsnew.ui.new_pane import NewPane
 from whatsnew.ui.search_pane import SearchPane
 from whatsnew.ui.settings_pane import SettingsPane
 from whatsnew.ui.transfer_watch import TransferWatch
 
 TABS = ("new", "favourites", "search", "downloads", "settings")
+
+
+def listing(s: Settings) -> tuple[object, ...]:
+    """The settings that decide what the first page shows."""
+    return (s.days, s.countries, s.language, s.tmdb_key)
 
 
 class WhatsnewApp(App[None]):
@@ -53,6 +61,7 @@ class WhatsnewApp(App[None]):
         self,
         *,
         schedule: Schedule,
+        movies: MovieGuide,
         posters: Posters,
         following: Following,
         search: TorrentSearch,
@@ -71,6 +80,7 @@ class WhatsnewApp(App[None]):
         self._background = background
         self._settings = settings
         self._new = NewPane(schedule, posters, following, settings)
+        self._page = NewPage(self._new, MoviesPane(movies, posters, settings))
         self._favourites = FavouritesPane(following)
         self._search = SearchPane(search, settings.quality)
         self._downloads = DownloadsPane(downloader, opener)
@@ -80,7 +90,7 @@ class WhatsnewApp(App[None]):
     def compose(self) -> ComposeResult:
         with TabbedContent(initial="new"):
             with TabPane("1 New", id="new"):
-                yield self._new
+                yield self._page
             with TabPane("2 Favourites", id="favourites"):
                 yield self._favourites
             with TabPane("3 Search", id="search"):
@@ -103,6 +113,8 @@ class WhatsnewApp(App[None]):
         self.query_one(TabbedContent).active = name
         if name == "settings":
             self._settings_pane.focus()
+        elif name == "new":
+            self._page.focus_list()
         else:
             self.query_one(f"#{name}-table", DataTable).focus()
 
@@ -135,7 +147,7 @@ class WhatsnewApp(App[None]):
     @on(FindTorrents)
     def _find_torrents(self, event: FindTorrents) -> None:
         self.action_tab("search")
-        self._search.look_up(event.query, event.wanted)
+        self._search.look_up(event.query, event.wanted, event.category)
 
     @on(FavouritesChanged)
     def _favourites_changed(self) -> None:
@@ -145,10 +157,8 @@ class WhatsnewApp(App[None]):
     @on(SettingsSaved)
     async def _use_settings(self, event: SettingsSaved) -> None:
         before, self._settings = self._settings, event.settings
-        if (before.days, before.countries, before.language) != (
-            event.settings.days, event.settings.countries, event.settings.language,
-        ):  # fmt: skip
-            self._new.configure(event.settings)
+        if listing(before) != listing(event.settings):
+            self._page.configure(event.settings)
         self._search.prefer(event.settings.quality)
         self._watch.configure(event.settings)
         try:

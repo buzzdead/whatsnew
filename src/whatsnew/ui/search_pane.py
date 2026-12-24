@@ -49,8 +49,8 @@ class SearchPane(Vertical):
         self._quality = quality
         self._fill()
 
-    def look_up(self, query: str, wanted: Wanted | None = None) -> None:
-        self._category = "tv"
+    def look_up(self, query: str, wanted: Wanted | None, category: str) -> None:
+        self._category = category
         self._wanted = wanted
         self.query_one(Input).value = query
         self._run(query)

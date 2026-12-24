@@ -2,8 +2,9 @@ import asyncio
 from dataclasses import replace
 from pathlib import Path
 
+from whatsnew.core.errors import KeyRefusedError
 from whatsnew.core.following import Following
-from whatsnew.core.models import Episode, Favourite, Premiere, SearchReport, Show, Torrent, Transfer
+from whatsnew.core.models import Episode, Favourite, Movie, Premiere, SearchReport, Show, Torrent, Transfer
 from whatsnew.core.settings import Settings
 from whatsnew.ui.tui import WhatsnewApp
 
@@ -26,6 +27,13 @@ EPISODES = (
 )
 
 
+MOVIES = [
+    Movie(1, "Old: Part [One]", "2026-12-01", "English", ("Drama",), 7.5, "Story.", "u"),
+    Movie(2, "Newest", "2026-12-20", "English", (), None, "", "u"),
+    Movie(3, "Nyeste", "2026-12-21", "Norwegian", (), 6, "", "u"),
+]
+
+
 class FakeSchedule:
     def __init__(self, delay: float = 0) -> None:
         self.delay = delay
@@ -45,8 +53,21 @@ class FakeGuide:
         return Show(show_id, "Any", "Running", "2020-01-01", "HBO", EPISODES)
 
 
+class FakeMovies:
+    def __init__(self) -> None:
+        self.asked: list[tuple[str, bool]] = []
+
+    async def releases(
+        self, key: str, days: int, country: str, *, upcoming: bool, refresh: bool = False
+    ) -> list[Movie]:
+        self.asked.append((key, upcoming))
+        if key == "wrong":
+            raise KeyRefusedError("TMDB does not accept this key")
+        return MOVIES
+
+
 class FakePosters:
-    async def poster(self, show_id: int, url: str) -> Path | None:
+    async def poster(self, name: str, url: str) -> Path | None:
         return None
 
 
@@ -137,6 +158,7 @@ class Rig:
 
     def __init__(self, *, favourites: list[Favourite] | None = None, delay: float = 0) -> None:
         self.schedule = FakeSchedule(delay)
+        self.movies = FakeMovies()
         self.search = FakeSearch()
         self.downloader = FakeDownloader()
         self.notifier = FakeNotifier()
@@ -146,6 +168,7 @@ class Rig:
         self.favourites = MemoryStore(favourites or [])
         self.app = WhatsnewApp(
             schedule=self.schedule,
+            movies=self.movies,
             posters=FakePosters(),
             following=Following(self.favourites, FakeGuide()),
             search=self.search,

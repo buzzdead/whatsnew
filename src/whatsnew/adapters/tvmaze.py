@@ -1,26 +1,24 @@
-"""New shows, followed shows and posters from TVmaze (no account needed)."""
+"""New shows and followed shows from TVmaze (no account needed)."""
 
 import asyncio
 from datetime import date, timedelta
-from pathlib import Path
 
-import httpx
 from pydantic import TypeAdapter
 
-from whatsnew.adapters import files
+from whatsnew.adapters.json_api import JsonApi
 from whatsnew.adapters.schemas import EpisodeDto, FoundShowDto, ShowDto
-from whatsnew.adapters.tvmaze_api import TvmazeApi
 from whatsnew.core.models import Premiere, Show
 
 EPISODES = TypeAdapter(list[EpisodeDto])
 FOUND = TypeAdapter(list[FoundShowDto])
 SHOW = TypeAdapter(ShowDto)
+BASE_URL = "https://api.tvmaze.com"
 HOUR = 3600
 SETTLED = 7 * 24 * HOUR  # older days hardly change
 
 
 class TvmazeSchedule:
-    def __init__(self, api: TvmazeApi) -> None:
+    def __init__(self, api: JsonApi) -> None:
         self._api = api
 
     async def premieres(self, days: int, countries: tuple[str, ...], refresh: bool = False) -> list[Premiere]:
@@ -43,7 +41,7 @@ class TvmazeSchedule:
 
 
 class TvmazeShows:
-    def __init__(self, api: TvmazeApi) -> None:
+    def __init__(self, api: JsonApi) -> None:
         self._api = api
 
     async def find(self, name: str) -> list[Show]:
@@ -54,23 +52,3 @@ class TvmazeShows:
         params = {"embed": "episodes"}
         dto = await self._api.get(f"/shows/{show_id}", params, SHOW, f"shows/{show_id}.json", max_age)
         return dto.to_core()
-
-
-class TvmazePosters:
-    def __init__(self, folder: Path) -> None:
-        self._folder = folder
-
-    async def poster(self, show_id: int, url: str) -> Path | None:
-        """None when there is no poster to show; that is never worth an error message."""
-        path = self._folder / f"{show_id}.jpg"
-        if path.exists():
-            return path
-        if not url.startswith("https://static.tvmaze.com/"):
-            return None
-        try:
-            async with httpx.AsyncClient(timeout=15) as client:
-                res = (await client.get(url)).raise_for_status()
-        except httpx.HTTPError:
-            return None
-        files.write(path, res.content)
-        return path
