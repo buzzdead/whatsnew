@@ -8,7 +8,7 @@ from whatsnew.core.errors import WhatsnewError
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(prog="whatsnew", description="See new TV shows, follow them and download them.")
+    parser = argparse.ArgumentParser(prog="whatsnew", description="Find and download TV shows, movies and anime, and follow new shows.")
     parser.add_argument("--check", action="store_true", help="only notify about new episodes, without a window")
     options = parser.parse_args()
     still_running = False

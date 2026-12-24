@@ -1,10 +1,16 @@
 # whatsnew
 
-A terminal app that shows which TV shows are new, keeps track of the ones you follow, and downloads episodes.
+A terminal app to find and download TV shows, movies and anime, without visiting torrent websites. For TV it also
+shows what is new and keeps track of the shows you follow.
 
-- **New**: shows that premiered lately, with poster, description and rating
-- **Favourites**: which episodes are out and not downloaded yet, and when the next one airs
-- **Search** and **Downloads**, with speed limits, seeding rules, a folder per show, and a warning when a torrent
+| | TV shows | Movies | Anime |
+| --- | --- | --- | --- |
+| Search and download | yes | yes | yes |
+| What is new, with posters, descriptions and ratings | yes | not yet | what TVmaze lists |
+| Favourites: which episodes are out, and when the next one airs | yes | not yet | what TVmaze lists |
+
+- **Search** in one place: `c` switches between TV, movies, anime and everything
+- **Downloads** in the background, with speed limits, seeding rules, a folder per show, and a warning when a torrent
   contains a program instead of a video
 - **Settings** for folder, limits, preferred quality, countries, language and notifications
 
@@ -46,7 +52,7 @@ whatsnew
 | Everywhere | `←` `→` or `1`–`5` change page, `/` type a search, `esc` back, `ctrl+p` themes, `q` quit |
 | New | `enter` find torrents, `f` favourite, `s` new seasons too, `a` all types, `l` all languages, `r` refresh |
 | Favourites | `enter` find the next episode to get, `n` add any show, `m` mark all as seen, `x` remove, `r` refresh |
-| Search | `enter` or `d` download, `s` sort, `c` category |
+| Search | `/` type, `enter` or `d` download, `s` sort, `c` TV, movies, anime or all |
 | Downloads | `enter` play, `o` open the folder, `p` pause/resume, `x` remove from the list (files stay) |
 | Settings | `↑` `↓` move, `enter` open a choice, `ctrl+s` save |
 

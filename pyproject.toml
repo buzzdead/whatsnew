@@ -1,7 +1,7 @@
 [project]
 name = "whatsnew"
 version = "0.3.0"
-description = "See new TV shows in the terminal, follow them and download them"
+description = "Find and download TV shows, movies and anime in the terminal, and follow new shows"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
