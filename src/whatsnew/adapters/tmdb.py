@@ -13,9 +13,10 @@ from whatsnew.core.models import Movie
 BASE_URL = "https://api.themoviedb.org"
 POSTERS = "https://image.tmdb.org/t/p/w342"
 HOUR = 3600
-PAGES = 3  # of 20 movies, the most popular first
+PAGES = 5  # of 20 movies, the most popular first
 DIGITAL_OR_DISC = "4|5"
 SOON_DAYS = 60
+RECENT_DAYS = 540  # cinemas come first; anything older is a new edition of an old film
 
 
 class TmdbKey(httpx.Auth):
@@ -84,6 +85,7 @@ class TmdbMovies:
             "with_release_type": DIGITAL_OR_DISC,
             "release_date.gte": first.isoformat(),
             "release_date.lte": last.isoformat(),
+            "primary_release_date.gte": (first - timedelta(days=RECENT_DAYS)).isoformat(),
             "sort_by": "popularity.desc",
             "include_adult": "false",
         }
@@ -106,7 +108,8 @@ class TmdbMovies:
         genre_names = {g.id: g.name for g in genres.genres}
         language_names = {entry.iso_639_1: entry.english_name for entry in languages}
         found = {m.id: to_core(m, genre_names, language_names) for page in pages for m in page.results}
-        return list(found.values())
+        # A later disc also matches the search, but the date given is that of the first home release.
+        return [m for m in found.values() if first.isoformat() <= m.released <= last.isoformat()]
 
 
 def to_core(m: MovieDto, genres: dict[int, str], languages: dict[str, str]) -> Movie:

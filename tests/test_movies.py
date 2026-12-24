@@ -24,10 +24,11 @@ def tmdb(tmp_path: Path, asked: list[httpx.Request], status: int = 200) -> TmdbM
         if "languages" in request.url.path:
             return httpx.Response(200, json=[{"iso_639_1": "en", "english_name": "English", "name": ""}])
         movie = {
-            "id": 5, "title": "A", "release_date": "2026-12-20", "original_language": "en", "genre_ids": [18, 99],
+            "id": 5, "title": "A", "release_date": date.today().isoformat(), "original_language": "en", "genre_ids": [18, 99],
             "vote_average": 7.1, "vote_count": 3, "poster_path": "/p.jpg", "overview": "Story",
         }  # fmt: skip
-        return httpx.Response(200, json={"page": 1, "results": [movie]})
+        reissue = {**movie, "id": 6, "title": "Old film, new disc", "release_date": "2023-10-03"}
+        return httpx.Response(200, json={"page": 1, "results": [movie, reissue]})
 
     api = JsonApi("TMDB", BASE_URL, tmp_path)
     api._client = httpx.AsyncClient(base_url=BASE_URL, transport=httpx.MockTransport(answer))
