@@ -1,3 +1,5 @@
+<img src="assets/whatsnew.svg" width="96" alt="">
+
 # whatsnew
 
 A terminal app to find and download TV shows, movies and anime, without visiting torrent websites. For TV it also
@@ -44,6 +46,15 @@ cd whatsnew
 uv tool install --editable .
 whatsnew
 ```
+
+To have it in your app launcher, with its icon (made for kitty; change `Exec` for another terminal):
+
+```sh
+install -Dm644 assets/whatsnew.svg -t ~/.local/share/icons/hicolor/scalable/apps/
+install -Dm644 assets/whatsnew.desktop -t ~/.local/share/applications/
+```
+
+If the launcher shows a "missing" symbol instead of the icon, restart your desktop shell once.
 
 ## Keys
 

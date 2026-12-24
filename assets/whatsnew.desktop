@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=whatsnew
+GenericName=TV Shows and Movies
+Comment=Find and download TV shows, movies and anime
+Exec=kitty --class whatsnew whatsnew
+Icon=whatsnew
+Terminal=false
+Categories=AudioVideo;Video;
+Keywords=tv;shows;series;movies;films;anime;torrent;
+StartupWMClass=whatsnew
