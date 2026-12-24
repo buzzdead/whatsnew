@@ -3,13 +3,13 @@
 # whatsnew
 
 A terminal app to find and download TV shows, movies and anime, without visiting torrent websites. It also shows
-what is new, and keeps track of the shows you follow.
+what is new, and tells you when a new episode or a movie you wait for is out.
 
 | | TV shows | Movies | Anime |
 | --- | --- | --- | --- |
 | Search and download | yes | yes | yes |
 | What is new, with posters, descriptions and ratings | yes | yes, with a [free key](#new-movies) | what TVmaze lists |
-| Favourites: which episodes are out, and when the next one airs | yes | not yet | what TVmaze lists |
+| Favourites: what is out, when the next one comes, and a notification | yes | yes, with a [free key](#new-movies) | what TVmaze lists |
 
 - **Search** in one place: `c` switches between TV, movies, anime and everything
 - **Downloads** in the background, with speed limits, seeding rules, a folder per show, and a warning when a torrent
@@ -77,7 +77,7 @@ If the launcher shows a "missing" symbol instead of the icon, restart your deskt
 | --- | --- |
 | Everywhere | `←` `→` or `1`–`5` change page, `/` type a search, `esc` back, `ctrl+p` themes, `q` quit |
 | New | `c` TV or movies, `enter` find torrents, `f` favourite, `s` sort, `n` new seasons too, `a` all types, `l` all languages, `r` refresh |
-| Favourites | `enter` find the next episode to get, `n` add any show, `m` mark all as seen, `x` remove, `r` refresh |
+| Favourites | `enter` find the movie or the next episode, `n` add any show or movie, `m` mark as seen, `x` remove, `r` refresh |
 | Search | `/` type, `enter` or `d` download, `s` sort, `c` TV, movies, anime or all |
 | Downloads | `enter` play, `o` open the folder, `p` pause/resume, `x` remove from the list (files stay) |
 | Settings | `↑` `↓` move, `enter` open a choice, `ctrl+s` save |
@@ -86,6 +86,9 @@ If the launcher shows a "missing" symbol instead of the icon, restart your deskt
 
 - **Favourites**: an episode counts as yours when its download is done, not when it starts. Remove the download before
   that and the episode is listed as missing again. A season pack ticks off every episode that was missing.
+- **Movies you wait for**: "out" means digitally or on disc in the first country of your settings, not in cinemas. The
+  date is looked up again each time, since many are only set late.
+- **Notifications** follow the official dates; it can take a few hours more before there is something to download.
 - **Folders**: `Show/Season 01/`, from the show you picked or else from the torrent's name. Movies go straight into the
   download folder.
 - **Fakes**: a torrent with a program in it (`.exe`, `.lnk`, `.msi` and so on) is paused once, with a warning. Resume it
@@ -98,7 +101,7 @@ It only listens for commands on this computer, with a new password at every star
 something is still downloading or "Seed after quitting" is on.
 
 "Check while closed" in the settings adds a systemd user timer that runs `whatsnew --check` four times a day. It
-notifies you about new episodes, and stops qBittorrent when it is still running with nothing left to do.
+notifies you about new episodes and movies, and stops qBittorrent when it is still running with nothing left to do.
 
 | What | Where |
 | --- | --- |

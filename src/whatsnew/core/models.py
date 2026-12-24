@@ -39,6 +39,19 @@ class Movie:
 
 
 @dataclass(frozen=True, slots=True)
+class WatchedMovie:
+    """A movie on the user's list."""
+
+    movie_id: int
+    title: str
+    released: str = ""  # empty while no date is known
+    told: bool = False
+    got: bool = False
+    transfer_id: str = ""  # while it is being downloaded
+    since: float = 0
+
+
+@dataclass(frozen=True, slots=True)
 class Episode:
     season: int
     number: int
@@ -104,6 +117,13 @@ class Wanted:
     show: str
     season: int
     number: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class WantedMovie:
+    """The movie a search is for."""
+
+    movie_id: int
 
 
 @dataclass(frozen=True, slots=True)

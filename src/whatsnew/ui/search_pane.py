@@ -8,7 +8,7 @@ from textual.containers import Vertical
 from textual.widgets import DataTable, Input, Static
 
 from whatsnew.core.errors import WhatsnewError
-from whatsnew.core.models import Torrent, Wanted
+from whatsnew.core.models import Torrent, Wanted, WantedMovie
 from whatsnew.core.ports import TorrentSearch
 from whatsnew.core.ranking import ORDERS, rank
 from whatsnew.ui import format
@@ -31,7 +31,7 @@ class SearchPane(Vertical):
         self._category = CATEGORIES[0]
         self._order = "seeders"
         self._quality = quality
-        self._wanted: Wanted | None = None
+        self._wanted: Wanted | WantedMovie | None = None
         self._found: list[Torrent] = []
         self._shown: list[Torrent] = []
         self._note = ""
@@ -49,7 +49,7 @@ class SearchPane(Vertical):
         self._quality = quality
         self._fill()
 
-    def look_up(self, query: str, wanted: Wanted | None, category: str) -> None:
+    def look_up(self, query: str, wanted: Wanted | WantedMovie | None, category: str) -> None:
         self._category = category
         self._wanted = wanted
         self.query_one(Input).value = query

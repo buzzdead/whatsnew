@@ -7,6 +7,7 @@ from textual.widgets import DataTable, Footer, Input, TabbedContent, TabPane
 
 from whatsnew.core.errors import WhatsnewError
 from whatsnew.core.following import Following
+from whatsnew.core.models import Wanted
 from whatsnew.core.oversight import Oversight
 from whatsnew.core.ports import (
     BackgroundCheck,
@@ -21,6 +22,7 @@ from whatsnew.core.ports import (
 )
 from whatsnew.core.release import folder_for
 from whatsnew.core.settings import Settings
+from whatsnew.core.watchlist import Watchlist
 from whatsnew.ui.downloads_pane import DownloadsPane
 from whatsnew.ui.favourites_pane import FavouritesPane
 from whatsnew.ui.messages import Download, FavouritesChanged, FindTorrents, Loaded, SettingsSaved, Tell
@@ -64,6 +66,7 @@ class WhatsnewApp(App[None]):
         movies: MovieGuide,
         posters: Posters,
         following: Following,
+        watchlist: Watchlist,
         search: TorrentSearch,
         downloader: Downloader,
         notifier: Notifier,
@@ -76,16 +79,17 @@ class WhatsnewApp(App[None]):
         super().__init__()
         self._downloader = downloader
         self._following = following
+        self._watchlist = watchlist
         self._notifier = notifier
         self._background = background
         self._settings = settings
         self._new = NewPane(schedule, posters, following, settings)
-        self._page = NewPage(self._new, MoviesPane(movies, posters, settings))
-        self._favourites = FavouritesPane(following)
+        self._page = NewPage(self._new, MoviesPane(movies, posters, watchlist, settings))
+        self._favourites = FavouritesPane(following, watchlist)
         self._search = SearchPane(search, settings.quality)
         self._downloads = DownloadsPane(downloader, opener)
         self._settings_pane = SettingsPane(settings, store, default_folder)
-        self._watch = TransferWatch(Oversight(downloader, following), settings)
+        self._watch = TransferWatch(Oversight(downloader, following, watchlist), settings)
 
     def compose(self) -> ComposeResult:
         with TabbedContent(initial="new"):
@@ -151,12 +155,13 @@ class WhatsnewApp(App[None]):
 
     @on(FavouritesChanged)
     def _favourites_changed(self) -> None:
-        self._new.fill()
+        self._page.fill()
         self._favourites.load()
 
     @on(SettingsSaved)
     async def _use_settings(self, event: SettingsSaved) -> None:
         before, self._settings = self._settings, event.settings
+        self._watchlist.configure(event.settings)
         if listing(before) != listing(event.settings):
             self._page.configure(event.settings)
         self._search.prefer(event.settings.quality)
@@ -175,14 +180,18 @@ class WhatsnewApp(App[None]):
     @work(group="add")
     async def _download(self, picked: Download) -> None:
         try:
-            folder = folder_for(picked.torrent.name, picked.wanted) if self._settings.tidy_folders else ""
+            show = picked.wanted if isinstance(picked.wanted, Wanted) else None
+            folder = folder_for(picked.torrent.name, show) if self._settings.tidy_folders else ""
             added = await self._downloader.add(picked.torrent, folder)
         except WhatsnewError as exc:
             self.notify(str(exc), severity="error", markup=False)
             return
         self.notify(picked.torrent.name, title="Downloading" if added else "Already in your list", markup=False)
-        if picked.wanted and picked.wanted.show_id in self._following:
+        if isinstance(picked.wanted, Wanted):
             self._following.track(picked.torrent.info_hash, picked.torrent.name, picked.wanted)
+        elif picked.wanted:
+            self._watchlist.track(picked.wanted.movie_id, picked.torrent.info_hash)
+        if picked.wanted:
             self._favourites.load()
         self._watch.poll()
 

@@ -7,11 +7,12 @@ from pydantic import TypeAdapter, ValidationError
 
 from whatsnew.adapters import files
 from whatsnew.core.errors import WhatsnewError
-from whatsnew.core.models import Favourite
+from whatsnew.core.models import Favourite, WatchedMovie
 from whatsnew.core.settings import Settings
 
 SETTINGS = TypeAdapter(Settings)
 FAVOURITES = TypeAdapter(list[Favourite])
+MOVIES = TypeAdapter(list[WatchedMovie])
 
 
 def download_folder(settings: Settings) -> Path:
@@ -61,3 +62,14 @@ class JsonFavourites:
 
     def save(self, favourites: list[Favourite]) -> None:
         files.write(self._path, FAVOURITES.dump_json(favourites, indent=2))
+
+
+class JsonWatchlist:
+    def __init__(self, path: Path) -> None:
+        self._path = path
+
+    def load(self) -> list[WatchedMovie]:
+        return load(self._path, MOVIES, [])
+
+    def save(self, movies: list[WatchedMovie]) -> None:
+        files.write(self._path, MOVIES.dump_json(movies, indent=2))

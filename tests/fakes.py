@@ -4,8 +4,19 @@ from pathlib import Path
 
 from whatsnew.core.errors import KeyRefusedError
 from whatsnew.core.following import Following
-from whatsnew.core.models import Episode, Favourite, Movie, Premiere, SearchReport, Show, Torrent, Transfer
+from whatsnew.core.models import (
+    Episode,
+    Favourite,
+    Movie,
+    Premiere,
+    SearchReport,
+    Show,
+    Torrent,
+    Transfer,
+    WatchedMovie,
+)
 from whatsnew.core.settings import Settings
+from whatsnew.core.watchlist import Watchlist
 from whatsnew.ui.tui import WhatsnewApp
 
 SHOW = Premiere(1, "Law & Order: Ünit [X]", 1, "2026-12-20", "Scripted", "English", ("Drama",), "NBC", 7.5, "Cops.", "u")
@@ -56,6 +67,13 @@ class FakeGuide:
 class FakeMovies:
     def __init__(self) -> None:
         self.asked: list[tuple[str, bool]] = []
+        self.dates = {1: "2026-12-01", 2: "2999-01-01", 3: ""}
+
+    async def find(self, key: str, name: str) -> list[Movie]:
+        return [Movie(3, "Wanted [film]", "2026-11-01", "", (), None, "", "")]
+
+    async def home_release(self, key: str, movie_id: int, country: str, *, refresh: bool = False) -> str:
+        return self.dates[movie_id]
 
     async def releases(
         self, key: str, days: int, country: str, *, upcoming: bool, refresh: bool = False
@@ -166,11 +184,13 @@ class Rig:
         self.background = FakeBackground()
         self.settings = MemoryStore(Settings(tmdb_key=tmdb_key))
         self.favourites = MemoryStore(favourites or [])
+        self.watched: MemoryStore[list[WatchedMovie]] = MemoryStore([])
         self.app = WhatsnewApp(
             schedule=self.schedule,
             movies=self.movies,
             posters=FakePosters(),
             following=Following(self.favourites, FakeGuide()),
+            watchlist=Watchlist(self.watched, self.movies, self.settings.value),
             search=self.search,
             downloader=self.downloader,
             notifier=self.notifier,

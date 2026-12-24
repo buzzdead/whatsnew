@@ -39,6 +39,10 @@ class NewPage(Vertical):
             line.append(f" {label} ", style="bold reverse" if name == self._current else "dim").append("  ")
         return line.append("c to switch", style="dim italic")
 
+    def fill(self) -> None:
+        self._shows.fill()
+        self._movies.fill()
+
     def configure(self, settings: Settings) -> None:
         self._shows.configure(settings)
         self._movies.configure(settings)

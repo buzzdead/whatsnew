@@ -2,12 +2,12 @@
 
 from textual.message import Message
 
-from whatsnew.core.models import Torrent, Wanted
+from whatsnew.core.models import Torrent, Wanted, WantedMovie
 from whatsnew.core.settings import Settings
 
 
 class FindTorrents(Message):
-    def __init__(self, query: str, wanted: Wanted | None = None, category: str = "tv") -> None:
+    def __init__(self, query: str, wanted: Wanted | WantedMovie | None = None, category: str = "tv") -> None:
         super().__init__()
         self.query = query
         self.category = category
@@ -15,7 +15,7 @@ class FindTorrents(Message):
 
 
 class Download(Message):
-    def __init__(self, torrent: Torrent, wanted: Wanted | None) -> None:
+    def __init__(self, torrent: Torrent, wanted: Wanted | WantedMovie | None) -> None:
         super().__init__()
         self.torrent = torrent
         self.wanted = wanted

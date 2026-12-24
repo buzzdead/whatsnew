@@ -1,6 +1,6 @@
 [project]
 name = "whatsnew"
-version = "0.4.0"
+version = "0.5.0"
 description = "Find and download TV shows, movies and anime in the terminal, and follow new shows"
 readme = "README.md"
 license = "MIT"

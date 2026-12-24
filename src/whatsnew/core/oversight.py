@@ -1,8 +1,8 @@
 """Watches the downloads: what is finished, what looks dangerous, and which favourites it completes."""
 
 from dataclasses import dataclass
+from typing import Protocol
 
-from whatsnew.core.following import Following
 from whatsnew.core.models import Transfer
 from whatsnew.core.ports import Downloader
 from whatsnew.core.release import programs
@@ -22,10 +22,16 @@ class Findings:
     favourites_changed: bool
 
 
+class Tracker(Protocol):
+    """A list of favourites that knows which downloads belong to it."""
+
+    def settle(self, transfers: list[Transfer]) -> bool: ...
+
+
 class Oversight:
-    def __init__(self, downloader: Downloader, following: Following) -> None:
+    def __init__(self, downloader: Downloader, *trackers: Tracker) -> None:
         self._downloader = downloader
-        self._following = following
+        self._trackers = trackers
         self._unfinished: set[str] = set()
 
     async def look(self) -> Findings:
@@ -35,7 +41,8 @@ class Oversight:
         for t in transfers:
             if not t.checked and t.status != "finding info" and (alert := await self._inspect(t)):
                 alerts.append(alert)
-        return Findings(transfers, alerts, self._following.settle(transfers))
+        changed = [tracker.settle(transfers) for tracker in self._trackers]
+        return Findings(transfers, alerts, any(changed))
 
     async def _inspect(self, transfer: Transfer) -> Alert | None:
         """Once per download, so that the user can still decide to go on with it."""

@@ -17,7 +17,7 @@ from whatsnew.adapters.opener import DesktopOpener
 from whatsnew.adapters.posters import PosterFiles
 from whatsnew.adapters.qbittorrent import Qbittorrent
 from whatsnew.adapters.qbittorrent_process import QbittorrentProcess
-from whatsnew.adapters.stores import JsonFavourites, JsonSettings
+from whatsnew.adapters.stores import JsonFavourites, JsonSettings, JsonWatchlist
 from whatsnew.adapters.systemd_timer import SystemdTimer
 from whatsnew.adapters.tmdb import BASE_URL as TMDB
 from whatsnew.adapters.tmdb import TmdbMovies
@@ -28,6 +28,7 @@ from whatsnew.core.errors import WhatsnewError
 from whatsnew.core.following import Following
 from whatsnew.core.oversight import Oversight
 from whatsnew.core.settings import Settings
+from whatsnew.core.watchlist import Watchlist
 from whatsnew.ui.tui import WhatsnewApp
 
 
@@ -46,10 +47,17 @@ class Parts:
     store: JsonSettings
     settings: Settings
     api: JsonApi
+    tmdb: JsonApi
+    movies: TmdbMovies
     following: Following
+    watchlist: Watchlist
     process: QbittorrentProcess
     downloader: Qbittorrent
     instances: Instances
+
+    async def close(self) -> None:
+        await self.api.close()
+        await self.tmdb.close()
 
 
 def assemble() -> Parts:
@@ -59,11 +67,16 @@ def assemble() -> Parts:
     settings = store.load()
     api = JsonApi("TVmaze", TVMAZE, dirs.user_cache_path)
     process = QbittorrentProcess(nox, dirs.user_data_path / "qbittorrent", dirs.user_state_path)
+    tmdb = JsonApi("TMDB", TMDB, dirs.user_cache_path)
+    movies = TmdbMovies(tmdb)
     return Parts(
         dirs=dirs,
         store=store,
         settings=settings,
         api=api,
+        tmdb=tmdb,
+        movies=movies,
+        watchlist=Watchlist(JsonWatchlist(dirs.user_data_path / "movies.json"), movies, settings),
         following=Following(JsonFavourites(dirs.user_data_path / "favourites.json"), TvmazeShows(api)),
         process=process,
         downloader=Qbittorrent(process, settings),
@@ -76,13 +89,13 @@ async def run() -> bool:
     torlnk = find_program("torlnk", "yay -S torlink")
     parts = assemble()
     parts.instances.join()
-    tmdb = JsonApi("TMDB", TMDB, parts.dirs.user_cache_path)
     program = shutil.which("whatsnew") or str(Path(sys.argv[0]).resolve())
     ui = WhatsnewApp(
         schedule=TvmazeSchedule(parts.api),
-        movies=TmdbMovies(tmdb),
+        movies=parts.movies,
         posters=PosterFiles(parts.dirs.user_cache_path / "posters"),
         following=parts.following,
+        watchlist=parts.watchlist,
         search=TorlinkSearch(torlnk),
         downloader=parts.downloader,
         notifier=DesktopNotifier(),
@@ -95,8 +108,7 @@ async def run() -> bool:
     try:
         await run_until_closed(ui)
     finally:
-        await tmdb.close()
-        await parts.api.close()
+        await parts.close()
         still_running = await parts.downloader.close(others_open=parts.instances.others_open())
     return still_running
 
@@ -109,15 +121,17 @@ async def check() -> None:
     try:
         alerts: list[tuple[str, str]] = []
         if parts.process.session():
-            found = await Oversight(parts.downloader, parts.following).look()
+            found = await Oversight(parts.downloader, parts.following, parts.watchlist).look()
             alerts += [(a.title, a.body) for a in found.alerts]
         news = parts.following.news(await parts.following.overview(refresh=True))
         alerts += [(f"New episode of {name}", f"{e.code} {e.name}") for name, e in news]
+        movies = parts.watchlist.news(await parts.watchlist.overview(refresh=True))
+        alerts += [("Movie out now", m.title) for m in movies]
         if parts.settings.notifications:
             for title, body in alerts:
                 await DesktopNotifier().notify(title, body)
     finally:
-        await parts.api.close()
+        await parts.close()
         await parts.downloader.close(others_open=parts.instances.any_open())
 
 

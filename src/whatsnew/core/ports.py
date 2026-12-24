@@ -3,7 +3,16 @@
 from pathlib import Path
 from typing import Protocol
 
-from whatsnew.core.models import Favourite, Movie, Premiere, SearchReport, Show, Torrent, Transfer
+from whatsnew.core.models import (
+    Favourite,
+    Movie,
+    Premiere,
+    SearchReport,
+    Show,
+    Torrent,
+    Transfer,
+    WatchedMovie,
+)
 from whatsnew.core.settings import Settings
 
 
@@ -23,6 +32,12 @@ class MovieGuide(Protocol):
     async def releases(
         self, key: str, days: int, country: str, *, upcoming: bool, refresh: bool = False
     ) -> list[Movie]: ...
+
+    async def find(self, key: str, name: str) -> list[Movie]: ...
+
+    async def home_release(self, key: str, movie_id: int, country: str, *, refresh: bool = False) -> str:
+        """The first digital or disc release, empty while there is no date."""
+        ...
 
 
 class Posters(Protocol):
@@ -61,6 +76,12 @@ class FavouriteStore(Protocol):
     def load(self) -> list[Favourite]: ...
 
     def save(self, favourites: list[Favourite]) -> None: ...
+
+
+class WatchlistStore(Protocol):
+    def load(self) -> list[WatchedMovie]: ...
+
+    def save(self, movies: list[WatchedMovie]) -> None: ...
 
 
 class SettingsStore(Protocol):

@@ -64,7 +64,22 @@ class LanguageDto(BaseModel):
     english_name: str
 
 
+class ReleaseDto(BaseModel):
+    type: int
+    release_date: str
+
+
+class CountryDto(BaseModel):
+    iso_3166_1: str
+    release_dates: list[ReleaseDto]
+
+
+class CountriesDto(BaseModel):
+    results: list[CountryDto]
+
+
 PAGE = TypeAdapter(PageDto)
+RELEASES = TypeAdapter(CountriesDto)
 GENRES = TypeAdapter(GenresDto)
 LANGUAGES = TypeAdapter(list[LanguageDto])
 
@@ -110,6 +125,24 @@ class TmdbMovies:
         found = {m.id: to_core(m, genre_names, language_names) for page in pages for m in page.results}
         # A later disc also matches the search, but the date given is that of the first home release.
         return [m for m in found.values() if first.isoformat() <= m.released <= last.isoformat()]
+
+    async def find(self, key: str, name: str) -> list[Movie]:
+        params = {"query": name, "include_adult": "false"}
+        page = await self._api.get("/3/search/movie", params, PAGE, secret=TmdbKey(key))
+        return [to_core(m, {}, {}) for m in page.results]
+
+    async def home_release(self, key: str, movie_id: int, country: str, *, refresh: bool = False) -> str:
+        cache, max_age = f"tmdb/release-{movie_id}.json", 0 if refresh else 6 * HOUR
+        path = f"/3/movie/{movie_id}/release_dates"
+        found = await self._api.get(path, {}, RELEASES, cache, max_age, TmdbKey(key))
+        dates = [
+            r.release_date[:10]
+            for c in found.results
+            if c.iso_3166_1 == country
+            for r in c.release_dates
+            if str(r.type) in DIGITAL_OR_DISC.split("|")
+        ]
+        return min(dates, default="")
 
 
 def to_core(m: MovieDto, genres: dict[int, str], languages: dict[str, str]) -> Movie:

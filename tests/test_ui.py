@@ -201,7 +201,51 @@ async def test_s_sorts_both_lists() -> None:
         await pilot.pause()
         seen = []
         for _ in range(5):
-            seen.append(first("movies", 1))
+            seen.append(first("movies", 2))
             await pilot.press("s")
         old = "Old: Part [One]"
         assert seen == ["Newest", "Newest", old, "Newest", "Newest"]  # date, popular, rating, name, date
+
+
+async def test_wait_for_a_movie_and_download_it_when_it_is_out() -> None:
+    rig = Rig(tmdb_key="x")
+    async with rig.app.run_test(size=SIZE) as pilot:
+        await pilot.pause()
+        await pilot.press("c")
+        await pilot.pause()
+        await pilot.press("f")  # Newest: not out yet according to its release dates
+        await pilot.pause()
+        assert [(m.title, m.released, m.told) for m in rig.watched.value] == [("Newest", "2999-01-01", False)]
+        assert str(rig.app.query_one("#movies-table", DataTable).get_row_at(0)[0]) == "★"
+        await pilot.press("2")
+        assert rig.notifier.sent == []
+        rig.movies.dates[2] = "2026-12-01"
+        for _ in range(2):
+            await pilot.press("r")
+            await pilot.pause(0.1)
+        assert rig.notifier.sent == ["Movie out now"]
+        await pilot.press("enter")
+        await pilot.pause()
+        assert rig.search.asked == [("Newest", "movies")]
+        await pilot.press("d")
+        await poll(rig, pilot)
+        assert rig.watched.value[0].transfer_id == "b" * 40 and not rig.watched.value[0].got
+        assert rig.downloader.folders == [""]
+        await finish(rig, pilot, 0)
+        assert rig.watched.value[0].got
+        await pilot.press("2", "x")
+        await pilot.pause()
+        assert rig.watched.value == []
+
+
+async def test_add_any_movie_by_name() -> None:
+    rig = Rig(tmdb_key="x")
+    async with rig.app.run_test(size=SIZE) as pilot:
+        await pilot.pause()
+        await pilot.press("2", "n", "w", "enter")
+        await pilot.pause()
+        assert rig.app.screen.query_one(OptionList).option_count == 2  # a show and a movie
+        await pilot.press("down", "enter")
+        await pilot.pause()
+        assert [(m.title, m.released) for m in rig.watched.value] == [("Wanted [film]", "")]
+        assert "no date yet" in str(rig.app.query_one("#favourites-table", DataTable).get_row_at(0)[3])

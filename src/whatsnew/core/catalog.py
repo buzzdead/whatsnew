@@ -66,5 +66,5 @@ def select_movies(
     return arrange(kept, order, name=lambda m: m.title, day=lambda m: m.released, soonest_first=upcoming)
 
 
-def movie_query(movie: Movie) -> str:
-    return release_name(movie.title)
+def movie_query(title: str) -> str:
+    return release_name(title)
