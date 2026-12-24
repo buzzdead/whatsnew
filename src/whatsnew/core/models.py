@@ -1,0 +1,118 @@
+"""What the app talks about. No network, files or UI in here."""
+
+from dataclasses import dataclass
+
+EpisodeKey = tuple[int, int]  # season, number
+
+
+@dataclass(frozen=True, slots=True)
+class Premiere:
+    """The first episode of a season; season 1 means the show itself is new."""
+
+    show_id: int
+    name: str
+    season: int
+    airdate: str
+    kind: str
+    language: str
+    genres: tuple[str, ...]
+    network: str
+    rating: float | None
+    summary: str
+    url: str
+    image: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class Episode:
+    season: int
+    number: int
+    name: str
+    airdate: str
+    airstamp: str  # ISO 8601 with offset, or empty when no time is set yet
+
+    @property
+    def key(self) -> EpisodeKey:
+        return (self.season, self.number)
+
+    @property
+    def code(self) -> str:
+        return f"S{self.season:02d}E{self.number:02d}"
+
+
+@dataclass(frozen=True, slots=True)
+class Show:
+    show_id: int
+    name: str
+    status: str
+    premiered: str
+    network: str
+    episodes: tuple[Episode, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class Favourite:
+    """A followed show: the last episode the user got, and the last one they were told about."""
+
+    show_id: int
+    name: str
+    seen: EpisodeKey | None = None
+    told: EpisodeKey | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Followed:
+    favourite: Favourite
+    status: str
+    latest: Episode | None
+    upcoming: Episode | None
+    unseen: tuple[Episode, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class Wanted:
+    """The episode a search is for, so that downloading it can tick it off."""
+
+    show_id: int
+    key: EpisodeKey
+
+
+@dataclass(frozen=True, slots=True)
+class Torrent:
+    info_hash: str
+    name: str
+    size_bytes: int
+    seeders: int
+    leechers: int
+    source: str
+    magnet: str
+    link: str = ""
+    added: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class SearchReport:
+    torrents: tuple[Torrent, ...]
+    failed_sources: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class Transfer:
+    id: str
+    name: str
+    status: str
+    done: bool
+    progress: float  # 0 to 1
+    down_speed: float  # bytes per second, like up_speed
+    up_speed: float
+    peers: int
+    ratio: float
+    total_bytes: int
+
+    @property
+    def paused(self) -> bool:
+        return self.status in ("paused", "finished", "failed")
+
+    @property
+    def unfinished(self) -> bool:
+        return not self.done and not self.paused

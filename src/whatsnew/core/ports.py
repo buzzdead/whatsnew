@@ -1,0 +1,61 @@
+"""What the app needs from the outside world."""
+
+from pathlib import Path
+from typing import Protocol
+
+from whatsnew.core.models import Favourite, Premiere, SearchReport, Show, Torrent, Transfer
+from whatsnew.core.settings import Settings
+
+
+class Schedule(Protocol):
+    async def premieres(self, days: int, countries: tuple[str, ...], refresh: bool = False) -> list[Premiere]: ...
+
+
+class ShowGuide(Protocol):
+    async def find(self, name: str) -> list[Show]: ...
+
+    async def show(self, show_id: int, refresh: bool = False) -> Show:
+        """The show with its episodes."""
+        ...
+
+
+class Posters(Protocol):
+    async def poster(self, show_id: int, url: str) -> Path | None: ...
+
+
+class TorrentSearch(Protocol):
+    async def search(self, query: str, category: str) -> SearchReport: ...
+
+
+class Downloader(Protocol):
+    async def add(self, torrent: Torrent) -> bool:
+        """False when it was in the list already."""
+        ...
+
+    async def transfers(self) -> list[Transfer]: ...
+
+    async def pause(self, transfer_id: str) -> None: ...
+
+    async def resume(self, transfer_id: str) -> None: ...
+
+    async def remove(self, transfer_id: str) -> None:
+        """Take it off the list; the files stay."""
+        ...
+
+    async def apply(self, settings: Settings) -> None: ...
+
+
+class FavouriteStore(Protocol):
+    def load(self) -> list[Favourite]: ...
+
+    def save(self, favourites: list[Favourite]) -> None: ...
+
+
+class SettingsStore(Protocol):
+    def load(self) -> Settings: ...
+
+    def save(self, settings: Settings) -> None: ...
+
+
+class Notifier(Protocol):
+    async def notify(self, title: str, body: str) -> None: ...

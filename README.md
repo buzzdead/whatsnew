@@ -1,0 +1,71 @@
+# whatsnew
+
+A terminal app that shows which TV shows are new, keeps track of the ones you follow, and downloads episodes.
+
+- **New**: shows that premiered lately, with poster, description and rating
+- **Favourites**: which episodes are out and not downloaded yet, and when the next one airs
+- **Search** and **Downloads**, with speed limits and seeding rules
+- **Settings** for folder, limits, preferred quality, countries, language and notifications
+
+New shows come from [TVmaze](https://www.tvmaze.com/api) (no account needed), search goes through
+[torlink](https://github.com/baairon/torlink), and [qBittorrent](https://www.qbittorrent.org) downloads in the
+background. Only download what you have the right to.
+
+## Dependencies
+
+| Needed | For | Arch Linux |
+| --- | --- | --- |
+| [uv](https://docs.astral.sh/uv/) | installing the app; it also gets Python 3.12+ and the Python packages | `sudo pacman -S uv` |
+| [torlink](https://github.com/baairon/torlink) (`torlnk`) | searching | `yay -S torlink` or `npm install -g torlnk` |
+| `qbittorrent-nox` 5 or newer | downloading | `sudo pacman -S qbittorrent-nox` |
+
+| Optional | For | Arch Linux |
+| --- | --- | --- |
+| A terminal that shows images, such as [kitty](https://sw.kovidgoyal.net/kitty/), Ghostty or foot | sharp posters; the app runs in any modern terminal, and others draw posters in coloured blocks | `sudo pacman -S kitty` |
+| `notify-send` | desktop notifications | `sudo pacman -S libnotify` |
+
+The Python packages (Textual, textual-image, httpx, pydantic, platformdirs) are listed in `pyproject.toml` and
+install by themselves. Made for Linux; other systems are untested.
+
+## Install
+
+```sh
+git clone https://github.com/buzzdead/whatsnew
+cd whatsnew
+uv tool install --editable .
+whatsnew
+```
+
+## Keys
+
+| Tab | Keys |
+| --- | --- |
+| Everywhere | `1`–`5` tabs, `/` search, `esc` back, `ctrl+p` themes, `q` quit |
+| New | `enter` find torrents, `f` favourite, `s` new seasons too, `a` all types, `l` all languages, `r` refresh |
+| Favourites | `enter` find the next episode to get, `n` add any show, `m` mark all as seen, `x` remove, `r` refresh |
+| Search | `enter` or `d` download, `s` sort, `c` category |
+| Downloads | `p` pause/resume, `x` remove from the list (files stay) |
+| Settings | `ctrl+s` save |
+
+## In the background
+
+qBittorrent starts at the first download, with a profile of its own: a qBittorrent you already use is not touched.
+It only listens for commands on this computer, with a new password at every start. Quitting stops it, unless
+something is still downloading or "Seed after quitting" is on.
+
+| What | Where |
+| --- | --- |
+| Settings | `~/.config/whatsnew/settings.json` |
+| Favourites, qBittorrent profile | `~/.local/share/whatsnew/` |
+| Log | `~/.local/state/whatsnew/qbittorrent.log` |
+
+## Code
+
+- `core/`: models, rules, and the interfaces (`ports.py`) the rest relies on
+- `adapters/`: TVmaze, torlink, qBittorrent, files. Another search or download program is a new file here, wired up
+  in `app.py`
+- `ui/`: one file per tab
+
+```sh
+uv run pytest && uv run ruff check . && uv run mypy src && uv run lint-imports
+```
